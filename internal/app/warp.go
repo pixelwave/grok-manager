@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"strings"
 )
@@ -16,21 +15,10 @@ import (
 const warpTabName = "grok_manager_resume"
 
 var (
-	sshUserRE   = regexp.MustCompile(`^[A-Za-z0-9._-]{1,32}$`)
-	sshHostRE   = regexp.MustCompile(`^[A-Za-z0-9.-]{1,253}$`)
 	runWarpOpen = func(uri string) error {
 		return exec.Command("open", uri).Run()
 	}
 )
-
-// warpResumeCommand is the one line Warp runs. ssh stays open, so the resume
-// is the remote command rather than a second local line.
-func warpResumeCommand(sshUser, host, id string) (string, error) {
-	if !sshUserRE.MatchString(sshUser) || !sshHostRE.MatchString(host) || strings.Contains(host, "..") || !idRE.MatchString(id) {
-		return "", os.ErrInvalid
-	}
-	return "ssh -t " + sshUser + "@" + host + " 'grok --resume " + id + "'", nil
-}
 
 func warpTabDir() string {
 	if value := os.Getenv("GROK_WARP_DIR"); value != "" {
@@ -39,13 +27,18 @@ func warpTabDir() string {
 	return filepath.Join(homeDir(), ".warp", "tab_configs")
 }
 
-func writeWarpTab(command string) error {
+func writeWarpTab(commands []string) error {
 	dir := warpTabDir()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	body := "name = \"Grok resume\"\ntitle = \"Grok resume\"\n\n[[panes]]\nid = \"main\"\ntype = \"terminal\"\ncommands = [\"" + escapeTOML(command) + "\"]\n"
-	return writeReplace(filepath.Join(dir, warpTabName+".toml"), []byte(body))
+	var body strings.Builder
+	body.WriteString("name = \"Grok resume\"\ntitle = \"Grok resume\"\n\n[[panes]]\nid = \"main\"\ntype = \"terminal\"\ncommands = [\n")
+	for _, command := range commands {
+		body.WriteString("  \"" + escapeTOML(command) + "\",\n")
+	}
+	body.WriteString("]\n")
+	return writeReplace(filepath.Join(dir, warpTabName+".toml"), []byte(body.String()))
 }
 
 func escapeTOML(value string) string {
@@ -161,13 +154,14 @@ func (server Server) warp(w http.ResponseWriter, r *http.Request) {
 		ID   string `json:"id"`
 		User string `json:"user"`
 		Host string `json:"host"`
+		Code string `json:"code"`
 	}
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384))
 	if err := decoder.Decode(&payload); err != nil || !idRE.MatchString(payload.ID) {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Unknown session"})
 		return
 	}
-	sshUser, host, local, ok := sshTarget(r, payload.User, payload.Host)
+	_, _, local, ok := sshTarget(r, payload.User, payload.Host)
 	if !ok {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Unknown session"})
 		return
@@ -176,12 +170,21 @@ func (server Server) warp(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]any{"error": "Session not found"})
 		return
 	}
-	command, err := warpResumeCommand(sshUser, host, payload.ID)
+	settings := LoadLinks()
+	code := payload.Code
+	if local {
+		if !settings.ShiftClick {
+			writeJSON(w, http.StatusNotFound, map[string]any{"error": "Not found"})
+			return
+		}
+		code = settings.Code
+	}
+	commands, err := warpCommands(code, payload.ID)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Unknown session"})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
 		return
 	}
-	if err := writeWarpTab(command); err != nil || runWarpOpen("warp://tab_config/"+warpTabName) != nil {
+	if err := writeWarpTab(commands); err != nil || runWarpOpen("warp://tab_config/"+warpTabName) != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "Could not open Warp."})
 		return
 	}

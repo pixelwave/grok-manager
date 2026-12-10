@@ -33,6 +33,7 @@ class ScannerTests(unittest.TestCase):
         os.environ["GROK_MACHINES_PATH"] = os.path.join(self.tmp, "machines.json")
         os.environ["GROK_SKILLS_DIR"] = os.path.join(self.tmp, "skills")
         os.environ["GROK_CONFIG"] = os.path.join(self.tmp, "config.toml")
+        os.environ["GROK_LINKS_PATH"] = os.path.join(self.tmp, "links.json")
         os.makedirs(os.environ["GROK_SESSIONS_DIR"])
         with open(self.active, "w", encoding="utf-8") as handle:
             json.dump([], handle)
@@ -304,11 +305,12 @@ class ScannerTests(unittest.TestCase):
     def test_warp_command_and_route_stay_off_this_platform(self):
         session_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"
         self.assertEqual(
-            server.warp_resume_command("root", "area52", session_id),
-            "ssh -t root@area52 'grok --resume " + session_id + "'",
+            server.warp_commands("ssh root@host.example\n", session_id),
+            ["ssh root@host.example", "grok --resume " + session_id],
         )
-        self.assertIsNone(server.warp_resume_command("ro ot", "area52", session_id))
-        status, body = server.open_warp(session_id, "root", "area52")
+        self.assertEqual(server.warp_commands("", session_id), ["grok --resume " + session_id])
+        self.assertIsNone(server.warp_commands("ok", "not-an-id"))
+        status, body = server.open_warp(session_id, "ssh root@host.example")
         if os.uname().sysname == "Darwin":
             self.assertNotEqual(status, 404)
             return

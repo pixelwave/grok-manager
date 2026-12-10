@@ -195,19 +195,23 @@
         text-decoration: underline;
       }
       .tools { display: flex; flex-direction: column; align-items: flex-end; gap: 0.55rem; }
-      button.fold-all {
-        font: inherit;
-        font-size: 0.82rem;
+      .search-line { display: flex; align-items: center; gap: 0.4rem; }
+      button.tool {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.35rem;
+        height: 2.35rem;
+        padding: 0;
         border-radius: 999px;
-        padding: 0.38rem 0.75rem;
-        cursor: pointer;
+        border: 1px solid var(--line);
         background: transparent;
         color: var(--fg);
-        border: 1px solid var(--line);
+        cursor: pointer;
       }
-      button.fold-all:hover, button.fold-all:focus-visible { border-color: var(--accent); color: var(--accent); }
-      button.fold-all:disabled { opacity: 0.45; cursor: not-allowed; }
-      button.fold-all { align-self: flex-end; }
+      button.tool svg { width: 1.05rem; height: 1.05rem; }
+      button.tool:hover, button.tool:focus-visible { border-color: var(--accent); color: var(--accent); }
+      button.tool:disabled { opacity: 0.45; cursor: not-allowed; }
       .count { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
       input[type="search"] {
         width: min(280px, 70vw);
@@ -652,6 +656,56 @@
         font-size: 0.92rem;
       }
       .dialog .field-error { color: var(--danger); font-size: 0.85rem; }
+      .dialog.settings { width: min(520px, 100%); }
+      .settings-section { margin: 0.9rem 0 0.2rem; color: var(--fg); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .setting-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-top: 0.75rem;
+        color: var(--fg);
+        font-size: 0.92rem;
+      }
+      button.switch {
+        position: relative;
+        width: 2.5rem;
+        height: 1.4rem;
+        padding: 0;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: #0c0c0e;
+        cursor: pointer;
+      }
+      button.switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+      button.switch::after {
+        content: "";
+        position: absolute;
+        top: 0.14rem;
+        left: 0.14rem;
+        width: 0.98rem;
+        height: 0.98rem;
+        border-radius: 50%;
+        background: white;
+      }
+      button.switch[aria-checked="true"]::after { transform: translateX(1.08rem); }
+      textarea.code {
+        display: block;
+        width: 100%;
+        min-height: 7.5rem;
+        margin-top: 0.35rem;
+        resize: vertical;
+        background: #0c0c0e;
+        color: var(--fg);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 0.55rem 0.7rem;
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        font-size: 0.82rem;
+        line-height: 1.45;
+      }
+      textarea.code:focus { outline: none; border-color: var(--accent); }
+      .setting-note { margin-top: 0.45rem; color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
       .dialog-back {
         position: fixed;
         inset: 0;
@@ -701,7 +755,7 @@
       @media (max-width: 720px) {
         header { flex-direction: column; align-items: stretch; }
         .tools { align-items: stretch; }
-        button.fold-all { align-self: flex-start; }
+        .search-line { width: 100%; }
         input[type="search"] { width: 100%; }
         li.row { grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; }
         li.skill { grid-template-columns: 1fr; }
@@ -735,9 +789,12 @@
           <p class="update-line" id="update-line" hidden>Update available <button class="update-now" id="update-now" type="button">Update</button></p>
         </div>
         <div class="tools">
-          <button class="fold-all" id="fold-all" type="button">Collapse all</button>
           <div class="count" id="count"></div>
-          <input id="filter" type="search" placeholder="Filter by name or session id" autocomplete="off" />
+          <div class="search-line">
+            <input id="filter" type="search" placeholder="Filter by name or session id" autocomplete="off" />
+            <button class="tool" id="fold-all" type="button" aria-label="Collapse all"></button>
+            <button class="tool" id="open-settings" type="button" aria-label="Settings"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
         </div>
       </header>
       <div id="error" class="error" hidden></div>
@@ -763,6 +820,26 @@
         <div class="actions">
           <button class="ghost" id="cancel" type="button">Cancel</button>
           <button class="confirm" id="confirm" type="button">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dialog-back" id="settings-dialog" hidden>
+      <div class="dialog settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <h3 id="settings-title">Settings</h3>
+        <div class="settings-section">Session Links</div>
+        <div class="setting-row">
+          <span id="shift-label">SHIFT + CLICK</span>
+          <button class="switch" id="shift-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="shift-label"></button>
+        </div>
+        <label class="move-field" for="link-code">Custom code
+          <textarea class="code" id="link-code" spellcheck="false" maxlength="8000"></textarea>
+        </label>
+        <p class="setting-note">grok --resume and the session id are added at the end of these lines.</p>
+        <p class="field-error" id="settings-error" hidden></p>
+        <div class="actions">
+          <button class="ghost" id="settings-cancel" type="button">Cancel</button>
+          <button class="confirm" id="settings-save" type="button">Save</button>
         </div>
       </div>
     </div>
@@ -807,7 +884,16 @@
       const selectionCount = document.getElementById("selection-count");
       const clearSelectionBtn = document.getElementById("clear-selection");
       const deleteSelectedBtn = document.getElementById("delete-selected");
+      const CHEVRONS_UP_DOWN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>';
+      const CHEVRONS_DOWN_UP_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg>';
       const foldAllBtn = document.getElementById("fold-all");
+      const settingsDialog = document.getElementById("settings-dialog");
+      const shiftToggle = document.getElementById("shift-toggle");
+      const linkCode = document.getElementById("link-code");
+      const settingsError = document.getElementById("settings-error");
+      const settingsCancel = document.getElementById("settings-cancel");
+      const settingsSave = document.getElementById("settings-save");
+      const openSettingsBtn = document.getElementById("open-settings");
       const extraMachinesEl = document.getElementById("extra-machines");
       const addMachinesBtn = document.getElementById("add-machines");
       const machineDialog = document.getElementById("machine-dialog");
@@ -825,6 +911,7 @@
       let machines = [];
       let warpHere = false;
       let sshUser = "";
+      let linkSettings = { shiftClick: true, code: "" };
       let discovered = [];
       let pending = [];
       let dialogMode = "delete";
@@ -1095,7 +1182,8 @@
       function syncFoldAll() {
         const query = filterEl.value.trim().toLowerCase();
         const allFolded = everyShownCollapsed(query);
-        foldAllBtn.textContent = allFolded ? "Expand all" : "Collapse all";
+        foldAllBtn.innerHTML = allFolded ? CHEVRONS_UP_DOWN_SVG : CHEVRONS_DOWN_UP_SVG;
+        foldAllBtn.setAttribute("aria-label", allFolded ? "Expand all" : "Collapse all");
         foldAllBtn.setAttribute("aria-pressed", allFolded ? "true" : "false");
         foldAllBtn.disabled = shownGroups(query).length === 0;
       }
@@ -1428,7 +1516,7 @@
         idBtn.type = "button";
         idBtn.className = "id";
         idBtn.textContent = session.id;
-        idBtn.title = warpHere ? "Copy grok --resume command. Shift-click opens it in Warp." : "Copy grok --resume command";
+        idBtn.title = linkSettings.shiftClick ? "Copy grok --resume command. Shift-click opens it in Warp." : "Copy grok --resume command";
         idBtn.addEventListener("click", (event) => {
           if (event.shiftKey) {
             event.preventDefault();
@@ -1493,6 +1581,7 @@
       }
 
       async function openWarp(id, button) {
+        if (!linkSettings.shiftClick) return;
         const port = location.port || "18090";
         const target = warpHere ? "/api/warp" : "http://127.0.0.1:" + port + "/api/warp";
         let response;
@@ -1500,7 +1589,7 @@
           response = await fetch(target, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: id, user: sshUser, host: location.hostname }),
+            body: JSON.stringify({ id: id, user: sshUser, host: location.hostname, code: linkSettings.code }),
           });
         } catch {
           return;
@@ -1940,6 +2029,10 @@
         machines = Array.isArray(data.machines) ? data.machines : [];
         warpHere = data.warp === true;
         sshUser = typeof data.sshUser === "string" ? data.sshUser : "";
+        linkSettings = {
+          shiftClick: !data.links || data.links.shiftClick !== false,
+          code: data.links && typeof data.links.code === "string" ? data.links.code : "",
+        };
         discovered = Array.isArray(data.discovered) ? data.discovered : [];
         showUpdate(data.update);
         showQuota(data.quota, data.quotaError);
@@ -2084,6 +2177,64 @@
         if (!result.ok) showError(result.error);
       }
 
+      function showSettingsError(message) {
+        settingsError.hidden = !message;
+        settingsError.textContent = message || "";
+      }
+
+      function closeSettings() {
+        settingsDialog.hidden = true;
+        settingsSave.disabled = false;
+      }
+
+      function openSettings() {
+        shiftToggle.setAttribute("aria-checked", linkSettings.shiftClick ? "true" : "false");
+        linkCode.value = linkSettings.code;
+        showSettingsError("");
+        settingsDialog.hidden = false;
+        shiftToggle.focus();
+      }
+
+      shiftToggle.addEventListener("click", () => {
+        const on = shiftToggle.getAttribute("aria-checked") !== "true";
+        shiftToggle.setAttribute("aria-checked", on ? "true" : "false");
+      });
+
+      openSettingsBtn.addEventListener("click", openSettings);
+      settingsCancel.addEventListener("click", closeSettings);
+      settingsSave.addEventListener("click", async () => {
+        settingsSave.disabled = true;
+        showSettingsError("");
+        let response;
+        try {
+          response = await fetch("/api/links", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              shiftClick: shiftToggle.getAttribute("aria-checked") === "true",
+              code: linkCode.value,
+            }),
+          });
+        } catch {
+          settingsSave.disabled = false;
+          showSettingsError("Could not reach Grok Manager.");
+          return;
+        }
+        let body = {};
+        try { body = await response.json(); } catch { /* keep empty */ }
+        settingsSave.disabled = false;
+        if (!response.ok) {
+          showSettingsError((body && body.error) || "Could not save settings.");
+          return;
+        }
+        linkSettings = {
+          shiftClick: body.shiftClick !== false,
+          code: typeof body.code === "string" ? body.code : "",
+        };
+        closeSettings();
+        render();
+      });
+
       document.getElementById("quota-refresh").addEventListener("click", async () => {
         const button = document.getElementById("quota-refresh");
         button.disabled = true;
@@ -2158,6 +2309,7 @@
       document.addEventListener("keydown", (event) => {
         if (event.key !== "Escape") return;
         if (!dialogEl.hidden) closeDialog();
+        else if (!settingsDialog.hidden) closeSettings();
         else if (!machineDialog.hidden) closeMachineDialog();
       });
 

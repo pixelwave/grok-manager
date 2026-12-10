@@ -11,39 +11,51 @@ import (
 	"testing"
 )
 
-func TestWarpResumeCommand(t *testing.T) {
-	got, err := warpResumeCommand("root", "area52", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1")
+func TestWarpCommands(t *testing.T) {
+	id := "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"
+	got, err := warpCommands("ssh root@host.example\n\ncd /tmp", id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "ssh -t root@area52 'grok --resume aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1'"
-	if got != want {
-		t.Fatalf("%s", got)
+	if len(got) != 3 || got[0] != "ssh root@host.example" || got[1] != "cd /tmp" || got[2] != "grok --resume "+id {
+		t.Fatalf("%#v", got)
 	}
-	if _, err := warpResumeCommand("ro ot", "area52", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"); err == nil {
-		t.Fatal("user")
+	plain, err := warpCommands("  \n", id)
+	if err != nil || len(plain) != 1 || plain[0] != "grok --resume "+id {
+		t.Fatalf("%#v %v", plain, err)
 	}
-	if _, err := warpResumeCommand("root", "area52;rm", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"); err == nil {
-		t.Fatal("host")
-	}
-	if _, err := warpResumeCommand("root", "bad..host", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"); err == nil {
-		t.Fatal("dots")
+	if _, err := warpCommands(strings.Repeat("a", maxLinkCode+1), id); err == nil {
+		t.Fatal("length")
 	}
 }
 
 func TestWriteWarpTab(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("GROK_WARP_DIR", dir)
-	command := "ssh -t root@area52 'grok --resume aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1'"
-	if err := writeWarpTab(command); err != nil {
+	commands := []string{"ssh root@host.example", "grok --resume aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"}
+	if err := writeWarpTab(commands); err != nil {
 		t.Fatal(err)
 	}
 	body, err := os.ReadFile(dir + "/grok_manager_resume.toml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(body), `commands = ["`+command+`"]`) {
-		t.Fatalf("%s", body)
+	text := string(body)
+	if !strings.Contains(text, `  "ssh root@host.example",`) || !strings.Contains(text, `  "grok --resume aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1",`) {
+		t.Fatalf("%s", text)
+	}
+	if _, err := os.Stat(dir + "/grok_manager_resume.toml.tmp"); !os.IsNotExist(err) {
+		t.Fatal("temp file stayed")
+	}
+	if err := writeWarpTab([]string{"grok --resume aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"}); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name() != "grok_manager_resume.toml" {
+		t.Fatalf("%v", entries)
 	}
 }
 

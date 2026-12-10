@@ -4,6 +4,11 @@ The next release is `YYYY.W.R`. `YYYY` is the ISO week-year and `W` is the ISO w
 
 Releases through 26.11.13 stay as published. Those numbers are the publish day, `YY.MM.DD`. 28 October 2026 is `26.10.28`. Another release that same day is `26.10.28.2`, then `26.10.28.3`. The next day starts again at three numbers, `26.10.29`.
 
+## 2026.50.2 — 10 December 2026
+
+- The search row uses chevron icons to collapse or expand folders, with a settings button beside them.
+- Settings has a Session Links section. SHIFT + CLICK is on by default. The custom lines run in Warp, and `grok --resume` plus the session id are added at the end. Shift-click still does nothing on Windows and Linux.
+
 ## 2026.50.1 — 10 December 2026
 
 - On a Mac, Shift-click a session id to open Warp. If Warp is already open, this adds a tab. The tab connects with ssh to the machine that has the session, then runs `grok --resume` for that id. A normal click still copies the command. On Windows and Linux, Shift-click does nothing.

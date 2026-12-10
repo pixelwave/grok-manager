@@ -32,6 +32,7 @@ func (server Server) Handler() http.Handler {
 	mux.HandleFunc("/api/quota", server.quota)
 	mux.HandleFunc("/api/update", server.update)
 	mux.HandleFunc("/api/warp", server.warp)
+	mux.HandleFunc("/api/links", server.links)
 	mux.HandleFunc("/", server.page)
 	return mux
 }
@@ -66,7 +67,30 @@ func (server Server) sessions(w http.ResponseWriter, r *http.Request) {
 		"quotaError": quotaError(),
 		"warp":       runtime.GOOS == "darwin",
 		"sshUser":    sshAccount(),
+		"links":      LoadLinks(),
 	})
+}
+
+func (server Server) links(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusNotFound, map[string]any{"error": "Not found"})
+		return
+	}
+	var payload struct {
+		ShiftClick *bool  `json:"shiftClick"`
+		Code       string `json:"code"`
+	}
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384))
+	if err := decoder.Decode(&payload); err != nil || payload.ShiftClick == nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Unknown setting"})
+		return
+	}
+	saved, err := SaveLinks(*payload.ShiftClick, payload.Code)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, saved)
 }
 
 func sshAccount() string {
