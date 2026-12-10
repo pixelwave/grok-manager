@@ -4,6 +4,10 @@ The next release is `YYYY.W.R`. `YYYY` is the ISO week-year and `W` is the ISO w
 
 Releases through 26.11.13 stay as published. Those numbers are the publish day, `YY.MM.DD`. 28 October 2026 is `26.10.28`. Another release that same day is `26.10.28.2`, then `26.10.28.3`. The next day starts again at three numbers, `26.10.29`.
 
+## 2026.50.4 — 10 December 2026
+
+- Shift-click runs `grok --resume` and the session id on the machine an ssh line connects to. Warp waits for each command to finish, and ssh does not finish, so the resume command now travels with that ssh line.
+
 ## 2026.50.3 — 10 December 2026
 
 - The Session Links switch is labeled “Open Warp with custom code (SHIFT + CLICK)”.

@@ -17,8 +17,21 @@ func TestWarpCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 3 || got[0] != "ssh root@host.example" || got[1] != "cd /tmp" || got[2] != "grok --resume "+id {
+	want := "ssh -t root@host.example 'cd /tmp && grok --resume " + id + "'"
+	if len(got) != 1 || got[0] != want {
 		t.Fatalf("%#v", got)
+	}
+	plainSSH, err := warpCommands("ssh -p 22 root@host.example", id)
+	if err != nil || len(plainSSH) != 1 || plainSSH[0] != "ssh -t -p 22 root@host.example 'grok --resume "+id+"'" {
+		t.Fatalf("%#v %v", plainSSH, err)
+	}
+	kept, err := warpCommands("echo hi\nssh -t root@host.example", id)
+	if err != nil || len(kept) != 2 || kept[0] != "echo hi" || kept[1] != "ssh -t root@host.example 'grok --resume "+id+"'" {
+		t.Fatalf("%#v %v", kept, err)
+	}
+	quoted, err := warpCommands("ssh root@host.example 'cd /work'", id)
+	if err != nil || len(quoted) != 1 || quoted[0] != "ssh -t root@host.example 'cd /work && grok --resume "+id+"'" {
+		t.Fatalf("%#v %v", quoted, err)
 	}
 	plain, err := warpCommands("  \n", id)
 	if err != nil || len(plain) != 1 || plain[0] != "grok --resume "+id {

@@ -11,7 +11,7 @@ A local page for the Grok sessions on one machine, grouped by project folder. Yo
 
 ## Highlights
 
-- Copy a session id as `grok --resume <session-id>`, or a project path as `cd <path>`. On a Mac, Shift-click a session id to open it in Warp. Settings holds the lines that run first. `grok --resume` and the session id are added at the end. Shift-click does nothing on Windows and Linux, and when Session Links turns it off.
+- Copy a session id as `grok --resume <session-id>`, or a project path as `cd <path>`. On a Mac, Shift-click a session id to open it in Warp. Settings holds the lines that run first. `grok --resume` and the session id are added at the end, and an ssh line runs that command on the machine you connect to. Shift-click does nothing on Windows and Linux, and when Session Links turns it off.
 - Move a session into another listed folder. The transcript stays as it was written.
 - Lock a session or a folder so it cannot be moved or deleted until you unlock it. An open session is marked **Session Active** and stays put.
 - Collapse one project, or use **Collapse all** at the top.
@@ -24,7 +24,7 @@ A local page for the Grok sessions on one machine, grouped by project folder. Yo
 
 ## Releases
 
-Current version: **2026.50.3**. A release is `YYYY.W.R`: the ISO week-year, the ISO week, and the release inside that week, taken from the publication time in Europe/Berlin. Releases through 26.11.13 keep their `YY.MM.DD` numbers. Notes are in [CHANGELOG.md](CHANGELOG.md).
+Current version: **2026.50.4**. A release is `YYYY.W.R`: the ISO week-year, the ISO week, and the release inside that week, taken from the publication time in Europe/Berlin. Releases through 26.11.13 keep their `YY.MM.DD` numbers. Notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 

@@ -100,6 +100,62 @@ def save_links(enabled: bool, code: str) -> tuple[int, dict]:
     return 200, body
 
 
+def _ssh_option_takes_value(token: str) -> bool:
+    return len(token) == 2 and token[0] == "-" and token[1] in "bcDEeFIiJLlmOoPpQRWSw"
+
+
+def _shell_word_spans(line: str) -> list[tuple[str, int]]:
+    spans: list[tuple[str, int]] = []
+    current: list[str] = []
+    quote = ""
+    for index, char in enumerate(line):
+        if quote:
+            if char == quote:
+                quote = ""
+            else:
+                current.append(char)
+            continue
+        if char in ("'", '"'):
+            quote = char
+            continue
+        if char in (" ", "\t"):
+            if current:
+                spans.append(("".join(current), index))
+                current = []
+            continue
+        current.append(char)
+    if current:
+        spans.append(("".join(current), len(line)))
+    return spans
+
+
+def _split_ssh(line: str) -> tuple[str, str] | None:
+    spans = _shell_word_spans(line)
+    if not spans or (spans[0][0] != "ssh" and not spans[0][0].endswith("/ssh")):
+        return None
+    host_index = -1
+    index = 1
+    while index < len(spans):
+        token = spans[index][0]
+        if token.startswith("-") and token != "-":
+            index += 2 if _ssh_option_takes_value(token) else 1
+            continue
+        host_index = index
+        break
+    if host_index < 0:
+        return None
+    prefix = line[: spans[host_index][1]].strip()
+    remote = " ".join(text for text, _ in spans[host_index + 1 :])
+    if not any(word in ("-t", "-tt") for word, _ in spans[: host_index + 1]):
+        rest = prefix[len(spans[0][0]) :].strip()
+        prefix = spans[0][0] + (" -t" if not rest else " -t " + rest)
+    return prefix, remote
+
+
+def _single_quote(value: str) -> str:
+    return "'" + value.replace("'", "'\\''") + "'"
+
+
 def warp_commands(code: str, session_id: str) -> list[str] | None:
     if not ID_RE.fullmatch(session_id or ""):
         return None
@@ -108,6 +164,15 @@ def warp_commands(code: str, session_id: str) -> list[str] | None:
         return None
     lines = normalized.split("\n") if normalized else []
     lines.append(f"grok --resume {session_id}")
+    for index, line in enumerate(lines):
+        split = _split_ssh(line)
+        if split is None:
+            continue
+        prefix, remote = split
+        parts = ([remote] if remote else []) + lines[index + 1 :]
+        if not parts:
+            continue
+        return lines[:index] + [prefix + " " + _single_quote(" && ".join(parts))]
     return lines
 
 
