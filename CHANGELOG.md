@@ -4,6 +4,10 @@ The next release is `YYYY.W.R`. `YYYY` is the ISO week-year and `W` is the ISO w
 
 Releases through 26.11.13 stay as published. Those numbers are the publish day, `YY.MM.DD`. 28 October 2026 is `26.10.28`. Another release that same day is `26.10.28.2`, then `26.10.28.3`. The next day starts again at three numbers, `26.10.29`.
 
+## 2026.50.1 — 10 December 2026
+
+- On a Mac, Shift-click a session id to open Warp. If Warp is already open, this adds a tab. The tab connects with ssh to the machine that has the session, then runs `grok --resume` for that id. A normal click still copies the command. On Windows and Linux, Shift-click does nothing.
+
 ## 2026.48.1 — 25 November 2026
 
 - Custom skills on this machine sit between Pinned and All sessions. The section starts collapsed. Click a slash name to copy the command. Disable leaves the folder and tells Grok not to use the skill. Delete asks first, then removes that skill folder.

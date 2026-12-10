@@ -6,6 +6,8 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/user"
+	"runtime"
 	"strings"
 
 	"github.com/pixelwave/grok-manager/static"
@@ -29,6 +31,7 @@ func (server Server) Handler() http.Handler {
 	mux.HandleFunc("/api/peers", server.peers)
 	mux.HandleFunc("/api/quota", server.quota)
 	mux.HandleFunc("/api/update", server.update)
+	mux.HandleFunc("/api/warp", server.warp)
 	mux.HandleFunc("/", server.page)
 	return mux
 }
@@ -61,7 +64,21 @@ func (server Server) sessions(w http.ResponseWriter, r *http.Request) {
 		"update":     CheckUpdate(server.Version),
 		"quota":      quotaJSON(),
 		"quotaError": quotaError(),
+		"warp":       runtime.GOOS == "darwin",
+		"sshUser":    sshAccount(),
 	})
+}
+
+func sshAccount() string {
+	current, err := user.Current()
+	if err != nil {
+		return ""
+	}
+	name := current.Username
+	if slash := strings.LastIndex(name, `\`); slash >= 0 {
+		name = name[slash+1:]
+	}
+	return name
 }
 
 func (server Server) quota(w http.ResponseWriter, r *http.Request) {

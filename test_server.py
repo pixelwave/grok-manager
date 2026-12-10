@@ -301,6 +301,20 @@ class ScannerTests(unittest.TestCase):
     def test_app_version_is_numbered(self):
         self.assertRegex(server.app_version(), r"^\d+\.\d+\.\d+(\.\d+)?$")
 
+    def test_warp_command_and_route_stay_off_this_platform(self):
+        session_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"
+        self.assertEqual(
+            server.warp_resume_command("root", "area52", session_id),
+            "ssh -t root@area52 'grok --resume " + session_id + "'",
+        )
+        self.assertIsNone(server.warp_resume_command("ro ot", "area52", session_id))
+        status, body = server.open_warp(session_id, "root", "area52")
+        if os.uname().sysname == "Darwin":
+            self.assertNotEqual(status, 404)
+            return
+        self.assertEqual(status, 404)
+        self.assertEqual(body["error"], "Not found")
+
     def test_added_machines_persist_and_reject_bad_urls(self):
         self.assertEqual(server.load_machines(), [])
         status, body = server.add_machine("Office", "https://office.example:8090/")

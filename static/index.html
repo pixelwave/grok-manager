@@ -823,6 +823,8 @@
       let pendingSkill = "";
       let pinOrder = [];
       let machines = [];
+      let warpHere = false;
+      let sshUser = "";
       let discovered = [];
       let pending = [];
       let dialogMode = "delete";
@@ -1426,8 +1428,15 @@
         idBtn.type = "button";
         idBtn.className = "id";
         idBtn.textContent = session.id;
-        idBtn.title = "Copy grok --resume command";
-        idBtn.addEventListener("click", () => copyText("grok --resume " + session.id, idBtn));
+        idBtn.title = warpHere ? "Copy grok --resume command. Shift-click opens it in Warp." : "Copy grok --resume command";
+        idBtn.addEventListener("click", (event) => {
+          if (event.shiftKey) {
+            event.preventDefault();
+            openWarp(session.id, idBtn);
+            return;
+          }
+          copyText("grok --resume " + session.id, idBtn);
+        });
         meta.append(idBtn);
         if (session.model) {
           const model = document.createElement("span");
@@ -1481,6 +1490,31 @@
         if (!moveBtn.disabled) moveBtn.addEventListener("click", () => openMove(session));
         li.append(lead, main, when, moveBtn, pinBtn, lockBtn, del);
         return li;
+      }
+
+      async function openWarp(id, button) {
+        const port = location.port || "18090";
+        const target = warpHere ? "/api/warp" : "http://127.0.0.1:" + port + "/api/warp";
+        let response;
+        try {
+          response = await fetch(target, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: id, user: sshUser, host: location.hostname }),
+          });
+        } catch {
+          return;
+        }
+        if (!response.ok) {
+          if (warpHere) {
+            const payload = await response.json().catch(() => null);
+            showError((payload && payload.error) || "Could not open Warp.");
+          }
+          return;
+        }
+        const previous = button.textContent;
+        button.textContent = "Warp";
+        setTimeout(() => { button.textContent = previous; }, 900);
       }
 
       async function copyText(text, button) {
@@ -1904,6 +1938,8 @@
         skills = Array.isArray(data.skills) ? data.skills : [];
         pinOrder = Array.isArray(data.pinned) ? data.pinned : [];
         machines = Array.isArray(data.machines) ? data.machines : [];
+        warpHere = data.warp === true;
+        sshUser = typeof data.sshUser === "string" ? data.sshUser : "";
         discovered = Array.isArray(data.discovered) ? data.discovered : [];
         showUpdate(data.update);
         showQuota(data.quota, data.quotaError);

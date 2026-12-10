@@ -7,6 +7,7 @@ Bind address is localhost; nginx publishes it on the LAN.
 
 from __future__ import annotations
 
+import getpass
 import html
 import json
 import os
@@ -21,6 +22,9 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ID_RE = re.compile(r"^[0-9a-f-]{36}$")
+SSH_USER_RE = re.compile(r"^[A-Za-z0-9._-]{1,32}$")
+SSH_HOST_RE = re.compile(r"^[A-Za-z0-9.-]{1,253}$")
+WARP_TAB_NAME = "grok_manager_resume"
 HOST = "127.0.0.1"
 PORT = 18090
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -34,6 +38,47 @@ def app_version() -> str:
     except OSError:
         return "0"
     return version or "0"
+
+
+def ssh_account() -> str:
+    name = getpass.getuser()
+    return name.rsplit("\\", 1)[-1]
+
+
+def warp_resume_command(ssh_user: str, host: str, session_id: str) -> str | None:
+    if (
+        not SSH_USER_RE.fullmatch(ssh_user or "")
+        or not SSH_HOST_RE.fullmatch(host or "")
+        or ".." in host
+        or not ID_RE.fullmatch(session_id or "")
+    ):
+        return None
+    return f"ssh -t {ssh_user}@{host} 'grok --resume {session_id}'"
+
+
+def open_warp(session_id: str, ssh_user: str, host: str) -> tuple[int, dict]:
+    if sys.platform != "darwin":
+        return 404, {"error": "Not found"}
+    command = warp_resume_command(ssh_user, host, session_id)
+    if command is None:
+        return 400, {"error": "Unknown session"}
+    directory = os.environ.get("GROK_WARP_DIR") or os.path.expanduser("~/.warp/tab_configs")
+    try:
+        os.makedirs(directory, exist_ok=True)
+        path = os.path.join(directory, WARP_TAB_NAME + ".toml")
+        escaped = command.replace("\\", "\\\\").replace('"', '\\"')
+        body = (
+            'name = "Grok resume"\ntitle = "Grok resume"\n\n[[panes]]\n'
+            f'id = "main"\ntype = "terminal"\ncommands = ["{escaped}"]\n'
+        )
+        temporary = path + ".tmp"
+        with open(temporary, "w", encoding="utf-8") as handle:
+            handle.write(body)
+        os.replace(temporary, path)
+        subprocess.run(["open", "warp://tab_config/" + WARP_TAB_NAME], check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return 500, {"error": "Could not open Warp."}
+    return 200, {"ok": True}
 
 
 def machine_name() -> str:
@@ -1000,7 +1045,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         path = urllib.parse.urlparse(self.path).path
         if path == "/api/sessions":
-            self._send_json(200, {"groups": list_groups(), "pinned": load_pins(), "skills": list_skills(), "machines": load_machines()})
+            self._send_json(200, {"groups": list_groups(), "pinned": load_pins(), "skills": list_skills(), "machines": load_machines(), "warp": sys.platform == "darwin", "sshUser": ssh_account()})
             return
         if path in ("/", "/index.html"):
             self._send_file("index.html", "text/html; charset=utf-8")
@@ -1052,6 +1097,10 @@ class Handler(BaseHTTPRequestHandler):
                 status, body = remove_machine(payload.get("name"))
             else:
                 status, body = add_machine(payload.get("name"), payload.get("url"))
+            self._send_json(status, body)
+            return
+        if path == "/api/warp":
+            status, body = open_warp(payload.get("id"), payload.get("user") or ssh_account(), payload.get("host") or "localhost")
             self._send_json(status, body)
             return
         if path == "/api/skills":
