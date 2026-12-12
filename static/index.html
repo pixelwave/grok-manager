@@ -273,6 +273,9 @@
       button.fold:hover svg, button.fold:focus-visible svg { color: var(--fg); }
       button.fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
       ul.rows[hidden] { display: none; }
+      div.archive { margin: 0.75rem 0 0 1.2rem; }
+      div.archive[hidden] { display: none; }
+      div.archive .section-head { padding-bottom: 0.35rem; }
       button.path {
         display: block;
         margin: 0;
@@ -302,7 +305,7 @@
       }
       li.row {
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto auto auto auto auto;
+        grid-template-columns: auto minmax(0, 1fr) auto auto auto auto auto auto;
         gap: 0.8rem 1rem;
         align-items: center;
         padding: 0.85rem 1rem;
@@ -318,7 +321,7 @@
       .check:disabled { cursor: not-allowed; }
       .head-main { display: flex; align-items: flex-start; gap: 0.7rem; min-width: 0; }
       .head-actions { display: flex; align-items: center; gap: 0.55rem; }
-      button.lock, button.pin {
+      button.lock, button.pin, button.archive {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -331,12 +334,13 @@
         border: 1px solid var(--line);
         border-radius: 999px;
       }
-      button.lock svg, button.pin svg { width: 1rem; height: 1rem; }
-      button.lock[aria-pressed="true"], button.pin[aria-pressed="true"] {
+      button.lock svg, button.pin svg, button.archive svg { width: 1rem; height: 1rem; }
+      button.lock[aria-pressed="true"], button.pin[aria-pressed="true"], button.archive[aria-pressed="true"] {
         color: var(--accent);
         border-color: rgba(255, 79, 163, 0.7);
       }
       button.lock:disabled, button.pin:disabled { opacity: 0.45; cursor: wait; }
+      button.archive:disabled { opacity: 0.45; cursor: not-allowed; }
       button.drag {
         display: inline-flex;
         align-items: center;
@@ -757,7 +761,7 @@
         .tools { align-items: stretch; }
         .search-line { width: 100%; }
         input[type="search"] { width: 100%; }
-        li.row { grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; }
+        li.row { grid-template-columns: auto minmax(0, 1fr) auto auto auto auto auto; }
         li.skill { grid-template-columns: 1fr; }
         .when, .live { grid-column: 2; }
       }
@@ -917,6 +921,7 @@
       let dialogMode = "delete";
       const selected = new Set();
       const collapsed = new Set();
+      const archiveSeen = new Set();
 
       const FOLDER_INPUT_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1"/><path d="M2 13h10"/><path d="m9 16 3-3-3-3"/></svg>';
       const LOCK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
@@ -928,6 +933,7 @@
       const SQUARE_PEN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>';
       const CHECK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
       const X_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+      const ARCHIVE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>';
 
       function lockIcon(open) {
         const holder = document.createElement("span");
@@ -944,6 +950,12 @@
       function pinIcon() {
         const holder = document.createElement("span");
         holder.innerHTML = PIN_SVG;
+        return holder.firstElementChild;
+      }
+
+      function archiveIcon() {
+        const holder = document.createElement("span");
+        holder.innerHTML = ARCHIVE_SVG;
         return holder.firstElementChild;
       }
 
@@ -1246,7 +1258,59 @@
         return matches(session, query);
       }
 
+      function archiveKey(cwd) {
+        return cwd + "\0archive";
+      }
+
+      function rememberArchives() {
+        for (const group of groups) {
+          if (!group.sessions.some((session) => session.archived)) continue;
+          const key = archiveKey(group.cwd);
+          if (archiveSeen.has(key)) continue;
+          archiveSeen.add(key);
+          collapsed.add(key);
+        }
+      }
+
+      function archiveFolder(group, archivedRows, projectFolded, query) {
+        const key = archiveKey(group.cwd);
+        const block = document.createElement("div");
+        block.className = "archive";
+        block.hidden = projectFolded;
+        const head = document.createElement("div");
+        head.className = "section-head";
+        const h2 = document.createElement("h2");
+        const folded = collapsed.has(key) && query.length === 0;
+        const fold = document.createElement("button");
+        fold.type = "button";
+        fold.className = "fold";
+        const list = document.createElement("ul");
+        list.className = "rows";
+        function paint(isFolded) {
+          fold.replaceChildren(chevronIcon(isFolded), archiveIcon(), document.createTextNode("Archive"));
+          fold.setAttribute("aria-expanded", isFolded ? "false" : "true");
+          fold.setAttribute("aria-label", (isFolded ? "Expand" : "Collapse") + " Archive");
+          list.hidden = isFolded;
+        }
+        paint(folded);
+        fold.addEventListener("click", () => {
+          const now = !list.hidden;
+          if (now) collapsed.add(key);
+          else collapsed.delete(key);
+          paint(now);
+        });
+        h2.append(fold);
+        const count = document.createElement("div");
+        count.className = "n";
+        count.textContent = String(archivedRows.length);
+        head.append(h2, count);
+        for (const session of archivedRows) list.append(row(session, group, false));
+        block.append(head, list);
+        return block;
+      }
+
       function render() {
+        rememberArchives();
         for (const group of groups) {
           for (const session of group.sessions) {
             if (!deletable(session)) selected.delete(session.id);
@@ -1304,13 +1368,15 @@
           const sessions = group.sessions.filter((session) => visibleSession(session, group, query));
           if (sessions.length === 0) continue;
           shown += sessions.length;
+          const active = sessions.filter((session) => !session.archived);
+          const archivedRows = sessions.filter((session) => session.archived);
           const section = document.createElement("section");
           section.dataset.cwd = group.cwd;
           const head = document.createElement("div");
           head.className = "section-head";
           const titleWrap = document.createElement("div");
           titleWrap.className = "head-main";
-          const selectable = sessions.filter((session) => deletable(session));
+          const selectable = active.filter((session) => deletable(session));
           const headCheck = document.createElement("input");
           headCheck.type = "checkbox";
           headCheck.className = "check";
@@ -1340,7 +1406,10 @@
             const now = !collapsed.has(group.cwd);
             if (now) collapsed.add(group.cwd);
             else collapsed.delete(group.cwd);
-            ul.hidden = now;
+            const folderRows = section.querySelector(":scope > ul.rows");
+            const folderArchive = section.querySelector(":scope > div.archive");
+            if (folderRows) folderRows.hidden = now;
+            if (folderArchive) folderArchive.hidden = now;
             fold.setAttribute("aria-expanded", now ? "false" : "true");
             fold.setAttribute("aria-label", (now ? "Expand " : "Collapse ") + group.label);
             fold.replaceChildren(chevronIcon(now), document.createTextNode(group.label));
@@ -1374,14 +1443,18 @@
           folderLock.addEventListener("click", () => setLock("folder", group.cwd, !group.locked, folderLock));
           const n = document.createElement("div");
           n.className = "n";
-          n.textContent = String(sessions.length);
+          n.textContent = String(active.length);
           actions.append(folderLock, n);
           head.append(titleWrap, actions);
-          const ul = document.createElement("ul");
-          ul.className = "rows";
-          ul.hidden = collapsed.has(group.cwd);
-          for (const session of sessions) ul.append(row(session, group, false));
-          section.append(head, ul);
+          section.append(head);
+          if (active.length) {
+            const ul = document.createElement("ul");
+            ul.className = "rows";
+            ul.hidden = collapsed.has(group.cwd);
+            for (const session of active) ul.append(row(session, group, false));
+            section.append(ul);
+          }
+          if (archivedRows.length) section.append(archiveFolder(group, archivedRows, collapsed.has(group.cwd), query));
           listEl.append(section);
         }
         countEl.textContent = total === 1 ? "1 session" : total + " sessions";
@@ -1407,7 +1480,7 @@
           if (!box.disabled) box.checked = selected.has(id);
         }
         for (const section of listEl.querySelectorAll("section[data-cwd]")) {
-          const boxes = [...section.querySelectorAll("li.row input.check")].filter((item) => !item.disabled);
+          const boxes = [...section.querySelectorAll("li.row input.check")].filter((item) => !item.disabled && item.closest("li").dataset.archived !== "true");
           const head = section.querySelector(".head-main input.check");
           if (!head) continue;
           const picked = boxes.filter((item) => item.checked).length;
@@ -1427,6 +1500,7 @@
         const li = document.createElement("li");
         li.className = "row";
         li.dataset.id = session.id;
+        if (session.archived) li.dataset.archived = "true";
         let lead;
         if (pinnedCopy) {
           lead = document.createElement("button");
@@ -1558,6 +1632,19 @@
         lockBtn.setAttribute("aria-label", session.locked ? "Unlock this session" : "Lock this session");
         lockBtn.title = session.locked ? "Unlock this session" : "Lock this session";
         lockBtn.addEventListener("click", () => setLock("session", session.id, !session.locked, lockBtn));
+        const archiveBtn = document.createElement("button");
+        archiveBtn.type = "button";
+        archiveBtn.className = "archive";
+        archiveBtn.append(archiveIcon());
+        const canArchive = session.archived || (!session.live && !protectedSession);
+        archiveBtn.disabled = !canArchive;
+        archiveBtn.setAttribute("aria-pressed", session.archived ? "true" : "false");
+        archiveBtn.setAttribute("aria-label", (session.archived ? "Restore " : "Archive ") + session.title);
+        if (session.archived) archiveBtn.title = "Restore";
+        else if (session.live) archiveBtn.title = "Session Active";
+        else if (protectedSession) archiveBtn.title = "Locked";
+        else archiveBtn.title = "Archive";
+        if (canArchive) archiveBtn.addEventListener("click", () => setArchive(session.id, !session.archived, archiveBtn));
         const del = document.createElement("button");
         del.type = "button";
         del.className = "danger";
@@ -1576,7 +1663,7 @@
         else if (protectedSession) moveBtn.title = "Locked";
         else moveBtn.title = "Move to another folder";
         if (!moveBtn.disabled) moveBtn.addEventListener("click", () => openMove(session));
-        li.append(lead, main, when, moveBtn, pinBtn, lockBtn, del);
+        li.append(lead, main, when, moveBtn, pinBtn, lockBtn, archiveBtn, del);
         return li;
       }
 
@@ -1675,6 +1762,34 @@
         }
         if (!response.ok) {
           let message = "Could not update the pin.";
+          try {
+            const body = await response.json();
+            if (body && body.error) message = body.error;
+          } catch { /* keep default */ }
+          if (button) button.disabled = false;
+          showError(message);
+          return;
+        }
+        await load();
+      }
+
+      async function setArchive(id, archived, button) {
+        if (button) button.disabled = true;
+        showError("");
+        let response;
+        try {
+          response = await fetch("/api/archive", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: id, archived: archived }),
+          });
+        } catch {
+          if (button) button.disabled = false;
+          showError("Could not reach Grok Manager.");
+          return;
+        }
+        if (!response.ok) {
+          let message = "Could not update the archive.";
           try {
             const body = await response.json();
             if (body && body.error) message = body.error;

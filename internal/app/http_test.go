@@ -44,3 +44,38 @@ func TestHTTPRoutes(t *testing.T) {
 		t.Fatal(deleted.StatusCode)
 	}
 }
+
+func TestArchiveRoute(t *testing.T) {
+	setup(t)
+	id := "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"
+	addSession(t, "/root/projects/plannr", id, "Keep", "2026-03-01T00:00:00Z")
+	server := httptest.NewServer(Server{Version: "1.4", Port: 18090}.Handler())
+	defer server.Close()
+	response, err := http.Post(server.URL+"/api/archive", "application/json", strings.NewReader(`{"id":"`+id+`","archived":true}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode != 200 {
+		t.Fatal(response.StatusCode)
+	}
+	groups := ListGroups()
+	if len(groups) != 1 || len(groups[0].Sessions) != 1 || !groups[0].Sessions[0].Archived {
+		t.Fatalf("%#v", groups)
+	}
+	bad, err := http.Post(server.URL+"/api/archive", "application/json", strings.NewReader(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer bad.Body.Close()
+	if bad.StatusCode != 400 {
+		t.Fatal(bad.StatusCode)
+	}
+	var payload map[string]any
+	if err := json.NewDecoder(bad.Body).Decode(&payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload["error"] != "Unknown archive" {
+		t.Fatal(payload)
+	}
+}

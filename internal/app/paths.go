@@ -43,8 +43,9 @@ func configFile(env, name string) string {
 	return filepath.Join(ConfigDir(), name)
 }
 
-func locksPath() string { return configFile("GROK_LOCKS_PATH", "locks.json") }
-func pinsPath() string  { return configFile("GROK_PINS_PATH", "pins.json") }
+func locksPath() string   { return configFile("GROK_LOCKS_PATH", "locks.json") }
+func pinsPath() string    { return configFile("GROK_PINS_PATH", "pins.json") }
+func archivePath() string { return configFile("GROK_ARCHIVE_PATH", "archive.json") }
 func machinesPath() string {
 	return configFile("GROK_MACHINES_PATH", "machines.json")
 }

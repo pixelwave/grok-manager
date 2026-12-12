@@ -30,6 +30,7 @@ class ScannerTests(unittest.TestCase):
         os.environ["GROK_ACTIVE_SESSIONS"] = self.active
         os.environ["GROK_LOCKS_PATH"] = os.path.join(self.tmp, "locks.json")
         os.environ["GROK_PINS_PATH"] = os.path.join(self.tmp, "pins.json")
+        os.environ["GROK_ARCHIVE_PATH"] = os.path.join(self.tmp, "archive.json")
         os.environ["GROK_MACHINES_PATH"] = os.path.join(self.tmp, "machines.json")
         os.environ["GROK_SKILLS_DIR"] = os.path.join(self.tmp, "skills")
         os.environ["GROK_CONFIG"] = os.path.join(self.tmp, "config.toml")
@@ -44,6 +45,7 @@ class ScannerTests(unittest.TestCase):
         os.environ.pop("GROK_ACTIVE_SESSIONS", None)
         os.environ.pop("GROK_LOCKS_PATH", None)
         os.environ.pop("GROK_PINS_PATH", None)
+        os.environ.pop("GROK_ARCHIVE_PATH", None)
         os.environ.pop("GROK_MACHINES_PATH", None)
         os.environ.pop("GROK_MEMORY_WORKSPACES", None)
         os.environ.pop("GROK_DASHBOARD_DB", None)
@@ -298,6 +300,40 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual(server.load_pins(), [first])
         self.assertEqual(server.set_pin(first, False)[0], 200)
         self.assertEqual(server.load_pins(), [])
+
+    def test_archive_keeps_the_session_in_place(self):
+        first = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"
+        second = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1"
+        path = self.add_session("/root/projects/plannr", first, "Keep", "2026-03-01T00:00:00Z")
+        self.add_session("/root/projects/plannr", second, "Stay", "2026-04-01T00:00:00Z")
+        self.assertEqual(server.set_archive(first, True), (200, {"ok": True}))
+        self.assertTrue(os.path.isdir(path))
+        rows = {row["id"]: row for row in server.list_groups()[0]["sessions"]}
+        self.assertTrue(rows[first]["archived"])
+        self.assertFalse(rows[second]["archived"])
+        self.assertEqual(server.set_archive(first, False)[0], 200)
+        with open(self.active, "w", encoding="utf-8") as handle:
+            json.dump([{"session_id": first, "pid": os.getpid(), "cwd": "/root/projects/plannr"}], handle)
+        self.assertEqual(server.set_archive(first, True)[1]["error"], "This session is open in Grok")
+        with open(self.active, "w", encoding="utf-8") as handle:
+            json.dump([], handle)
+        self.assertEqual(server.set_lock("session", first, True)[0], 200)
+        self.assertEqual(server.set_archive(first, True)[1]["error"], "This session is locked")
+        self.assertEqual(server.set_lock("session", first, False)[0], 200)
+        self.assertEqual(server.set_lock("folder", "/root/projects/plannr", True)[0], 200)
+        self.assertEqual(server.set_archive(first, True)[1]["error"], "This session is locked")
+        self.assertEqual(server.set_lock("folder", "/root/projects/plannr", False)[0], 200)
+        self.assertEqual(server.set_archive("not-an-id", True), (400, {"error": "Invalid session id"}))
+        self.assertEqual(server.set_archive("not-an-id", "yes")[1]["error"], "Unknown archive")
+        missing = "cccccccc-cccc-cccc-cccc-ccccccccccc1"
+        self.assertEqual(server.set_archive(missing, True)[0], 404)
+        self.assertEqual(server.set_archive(missing, False)[0], 200)
+        self.assertNotIn(missing, server.load_archives())
+        self.assertEqual(server.set_archive(first, True)[0], 200)
+        self.assertEqual(server.set_archive(second, True)[0], 200)
+        self.assertEqual(server.delete_session(first)[0], 204)
+        self.assertFalse(os.path.isdir(path))
+        self.assertEqual(server.load_archives(), {second})
 
     def test_app_version_is_numbered(self):
         self.assertRegex(server.app_version(), r"^\d+\.\d+\.\d+(\.\d+)?$")

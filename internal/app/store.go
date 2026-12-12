@@ -30,6 +30,7 @@ type Session struct {
 	Live      bool    `json:"live"`
 	Locked    bool    `json:"locked"`
 	Pinned    bool    `json:"pinned"`
+	Archived  bool    `json:"archived"`
 }
 
 type Group struct {
@@ -217,6 +218,26 @@ func savePins(pins []string) error {
 		pins = []string{}
 	}
 	return writeFileJSON(pinsPath(), pinFile{Sessions: pins})
+}
+
+func loadArchives() map[string]struct{} {
+	var file pinFile
+	out := map[string]struct{}{}
+	if err := readJSON(archivePath(), &file); err != nil {
+		return out
+	}
+	for _, item := range file.Sessions {
+		if idRE.MatchString(item) {
+			out[item] = struct{}{}
+		}
+	}
+	return out
+}
+
+func saveArchives(archived map[string]struct{}) error {
+	file := pinFile{Sessions: mapKeys(archived)}
+	sort.Strings(file.Sessions)
+	return writeFileJSON(archivePath(), file)
 }
 
 type machineFile struct {
@@ -411,6 +432,7 @@ func ListGroups() []Group {
 	for _, id := range LoadPins() {
 		pinned[id] = struct{}{}
 	}
+	archived := loadArchives()
 	grouped := map[string][]Session{}
 	names := make([]string, 0, len(entries))
 	for _, entry := range entries {
@@ -444,6 +466,7 @@ func ListGroups() []Group {
 			}
 			_, row.Locked = sessionLocks[row.ID]
 			_, row.Pinned = pinned[row.ID]
+			_, row.Archived = archived[row.ID]
 			rows = append(rows, *row)
 		}
 		if len(rows) == 0 {
@@ -637,7 +660,45 @@ func DeleteSession(sessionID string) (int, string) {
 	}
 	clearSessionLock(sessionID)
 	clearPin(sessionID)
+	clearArchive(sessionID)
 	return 204, ""
+}
+
+func clearArchive(sessionID string) {
+	archived := loadArchives()
+	if _, ok := archived[sessionID]; !ok {
+		return
+	}
+	delete(archived, sessionID)
+	_ = saveArchives(archived)
+}
+
+func SetArchive(ident string, archived bool) (int, map[string]any) {
+	if !idRE.MatchString(ident) {
+		return 400, map[string]any{"error": "Invalid session id"}
+	}
+	if archived {
+		path := findSessionDir(ident)
+		if path == "" {
+			return 404, map[string]any{"error": "Session not found"}
+		}
+		if _, ok := liveIDs()[ident]; ok {
+			return 409, map[string]any{"error": "This session is open in Grok"}
+		}
+		if sessionLocked(ident, sessionCwd(path)) {
+			return 409, map[string]any{"error": "This session is locked"}
+		}
+	}
+	current := loadArchives()
+	if archived {
+		current[ident] = struct{}{}
+	} else {
+		delete(current, ident)
+	}
+	if err := saveArchives(current); err != nil {
+		return 500, map[string]any{"error": "Could not update the archive."}
+	}
+	return 200, map[string]any{"ok": true}
 }
 
 func DeleteSessions(ids []any) (int, map[string]any) {

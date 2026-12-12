@@ -26,6 +26,7 @@ func (server Server) Handler() http.Handler {
 	mux.HandleFunc("/api/sessions/move", server.move)
 	mux.HandleFunc("/api/locks", server.locks)
 	mux.HandleFunc("/api/pins", server.pins)
+	mux.HandleFunc("/api/archive", server.archive)
 	mux.HandleFunc("/api/machines", server.machines)
 	mux.HandleFunc("/api/skills", server.skills)
 	mux.HandleFunc("/api/peers", server.peers)
@@ -228,6 +229,21 @@ func (server Server) pins(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	status, body := SetPin(id, pinned)
+	writeJSON(w, status, body)
+}
+
+func (server Server) archive(w http.ResponseWriter, r *http.Request) {
+	payload, ok := readPayload(w, r, "Unknown archive")
+	if !ok {
+		return
+	}
+	id, idOK := payload["id"].(string)
+	archived, archivedOK := payload["archived"].(bool)
+	if !idOK || !archivedOK {
+		writeJSON(w, 400, map[string]any{"error": "Unknown archive"})
+		return
+	}
+	status, body := SetArchive(id, archived)
 	writeJSON(w, status, body)
 }
 

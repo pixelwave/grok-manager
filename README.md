@@ -14,6 +14,7 @@ A local page for the Grok sessions on one machine, grouped by project folder. Yo
 - Copy a session id as `grok --resume <session-id>`, or a project path as `cd <path>`. On a Mac, Shift-click a session id to open it in Warp. An ssh line in Settings connects with `command ssh -tt` and starts `grok --resume` for that id on the host. Shift-click does nothing on Windows and Linux, and when Session Links turns it off.
 - Move a session into another listed folder. The transcript stays as it was written.
 - Lock a session or a folder so it cannot be moved or deleted until you unlock it. An open session is marked **Session Active** and stays put.
+- Archive a session into the collapsed Archive section of its project. The transcript stays where it is.
 - Collapse one project, or use **Collapse all** at the top.
 - Pin a session to the accent panel and drag it to reorder.
 - Custom skills on this machine sit between Pinned and All sessions. The slash name copies the command.
@@ -24,7 +25,7 @@ A local page for the Grok sessions on one machine, grouped by project folder. Yo
 
 ## Releases
 
-Current version: **2026.50.8**. A release is `YYYY.W.R`: the ISO week-year, the ISO week, and the release inside that week, taken from the publication time in Europe/Berlin. Releases through 26.11.13 keep their `YY.MM.DD` numbers. Notes are in [CHANGELOG.md](CHANGELOG.md).
+Current version: **2026.50.9**. A release is `YYYY.W.R`: the ISO week-year, the ISO week, and the release inside that week, taken from the publication time in Europe/Berlin. Releases through 26.11.13 keep their `YY.MM.DD` numbers. Notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
@@ -63,7 +64,7 @@ grok-manager update
 
 <img width="515" height="310" alt="Screenshot 2026-10-29 at 08 22 10" src="https://github.com/user-attachments/assets/c94896cc-f7af-4fea-bf94-765efa500771" />
 
-Uninstall, and add `--purge` to also delete saved locks, pins, and machines:
+Uninstall, and add `--purge` to also delete saved locks, pins, archives, and machines:
 
 ```bash
 curl -fsSL https://pixelwave.github.io/grok-manager/uninstall.sh | bash
@@ -83,7 +84,7 @@ Go 1.24 or newer. This builds and restarts the local service. It does not publis
 
 ## On this machine
 
-Locks, pins, and saved machines stay in the config directory. Do not commit `locks.json`, `pins.json`, or `machines.json`. Deleting a session removes its directory.
+Locks, pins, archives, and saved machines stay in the config directory. Do not commit `locks.json`, `pins.json`, `archive.json`, or `machines.json`. Deleting a session removes its directory.
 
 ## License
 
@@ -91,6 +92,6 @@ Grok Manager is free software under the GNU Affero General Public License, versi
 
 You can download it and run it for yourself. If you modify Grok Manager and let other people use that modified version over a network, the AGPL requires you to offer them the corresponding source.
 
-Session transcripts, locks, pins, and saved machines are your data. The license applies to the program, not to that data.
+Session transcripts, locks, pins, archives, and saved machines are your data. The license applies to the program, not to that data.
 
 The corresponding source for an official release is the git tag that built it.

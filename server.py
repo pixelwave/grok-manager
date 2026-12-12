@@ -423,6 +423,72 @@ def remove_machine(name: object) -> tuple[int, dict]:
     return 200, {"machines": kept}
 
 
+def archive_path() -> str:
+    return os.environ.get("GROK_ARCHIVE_PATH") or os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "archive.json"
+    )
+
+
+def load_archives() -> set[str]:
+    try:
+        with open(archive_path(), encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, json.JSONDecodeError):
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    items = data.get("sessions")
+    if not isinstance(items, list):
+        return set()
+    found: set[str] = set()
+    for item in items:
+        if isinstance(item, str) and ID_RE.fullmatch(item):
+            found.add(item)
+    return found
+
+
+def save_archives(archived: set[str]) -> None:
+    path = archive_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    temporary = path + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as handle:
+        json.dump({"sessions": sorted(archived)}, handle, indent=2)
+        handle.write("\n")
+    os.replace(temporary, path)
+
+
+def clear_archive(session_id: str) -> None:
+    with _LOCKS_GUARD:
+        archived = load_archives()
+        if session_id not in archived:
+            return
+        archived.discard(session_id)
+        save_archives(archived)
+
+
+def set_archive(ident: object, archived: object) -> tuple[int, dict]:
+    if not isinstance(ident, str) or archived not in (True, False):
+        return 400, {"error": "Unknown archive"}
+    if not ID_RE.fullmatch(ident):
+        return 400, {"error": "Invalid session id"}
+    if archived:
+        path = find_session_dir(ident)
+        if path is None:
+            return 404, {"error": "Session not found"}
+        if ident in live_ids():
+            return 409, {"error": "This session is open in Grok"}
+        if session_is_locked(ident, session_cwd(path)):
+            return 409, {"error": "This session is locked"}
+    with _LOCKS_GUARD:
+        current = load_archives()
+        if archived:
+            current.add(ident)
+        else:
+            current.discard(ident)
+        save_archives(current)
+    return 200, {"ok": True}
+
+
 def save_pins(pins: list[str]) -> None:
     path = pins_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -606,6 +672,7 @@ def list_groups() -> list[dict]:
     live = live_ids()
     locks = load_locks()
     pins = set(load_pins())
+    archived = load_archives()
     grouped: dict[str, list[dict]] = {}
     try:
         names = sorted(os.listdir(root))
@@ -630,6 +697,7 @@ def list_groups() -> list[dict]:
             if row is not None:
                 row["locked"] = row["id"] in locks["sessions"]
                 row["pinned"] = row["id"] in pins
+                row["archived"] = row["id"] in archived
                 rows.append(row)
         if not rows:
             continue
@@ -724,6 +792,7 @@ def delete_session(session_id: str) -> tuple[int, str | None]:
         return 500, "Could not delete session"
     clear_session_lock(session_id)
     clear_pin(session_id)
+    clear_archive(session_id)
     return 204, None
 
 
@@ -788,6 +857,8 @@ def _post_error(path: str) -> str:
         return "Enter a name"
     if path == "/api/pins":
         return "Unknown pin"
+    if path == "/api/archive":
+        return "Unknown archive"
     if path == "/api/machines":
         return "Unknown machine"
     if path == "/api/skills":
@@ -1232,6 +1303,10 @@ class Handler(BaseHTTPRequestHandler):
                 status, body = reorder_pins(payload.get("order"))
             else:
                 status, body = set_pin(payload.get("id"), payload.get("pinned"))
+            self._send_json(status, body)
+            return
+        if path == "/api/archive":
+            status, body = set_archive(payload.get("id"), payload.get("archived"))
             self._send_json(status, body)
             return
         if path == "/api/sessions/move":

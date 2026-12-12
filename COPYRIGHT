@@ -14,7 +14,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 The license covers the Grok Manager program. Session transcripts, locks,
-pins, and saved machines are your data. The AGPL does not apply to that data.
+pins, archives, and saved machines are your data. The AGPL does not apply to that data.
 
 Corresponding source for an official release is the git tag that built
 it, in https://github.com/pixelwave/grok-manager

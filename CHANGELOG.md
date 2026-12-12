@@ -4,6 +4,10 @@ The next release is `YYYY.W.R`. `YYYY` is the ISO week-year and `W` is the ISO w
 
 Releases through 26.11.13 stay as published. Those numbers are the publish day, `YY.MM.DD`. 28 October 2026 is `26.10.28`. Another release that same day is `26.10.28.2`, then `26.10.28.3`. The next day starts again at three numbers, `26.10.29`.
 
+## 2026.50.9 — 12 December 2026
+
+- Archive a session from the button next to the lock. It appears in the collapsed Archive section of that project. The transcript stays where it is. Click the button again to bring the session back.
+
 ## 2026.50.8 — 12 December 2026
 
 - Shift-click opens Warp with one `command ssh -tt` line. That line asks Warp for the keyboard protocol, then runs `grok --resume` and the session id on the host. No extra macOS permission is required.

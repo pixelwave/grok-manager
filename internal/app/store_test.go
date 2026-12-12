@@ -18,6 +18,7 @@ func setup(t *testing.T) {
 	t.Setenv("GROK_ACTIVE_SESSIONS", filepath.Join(dir, "active.json"))
 	t.Setenv("GROK_LOCKS_PATH", filepath.Join(dir, "locks.json"))
 	t.Setenv("GROK_PINS_PATH", filepath.Join(dir, "pins.json"))
+	t.Setenv("GROK_ARCHIVE_PATH", filepath.Join(dir, "archive.json"))
 	t.Setenv("GROK_MACHINES_PATH", filepath.Join(dir, "machines.json"))
 	t.Setenv("GROK_SETTINGS_PATH", filepath.Join(dir, "settings.json"))
 	t.Setenv("GROK_LINKS_PATH", filepath.Join(dir, "links.json"))
@@ -262,6 +263,92 @@ func TestMovePinAndMachines(t *testing.T) {
 	}
 	if status, _ := RemoveMachine("Office"); status != 404 {
 		t.Fatal(status)
+	}
+}
+
+func TestArchiveStaysInPlace(t *testing.T) {
+	setup(t)
+	id := "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"
+	other := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1"
+	path := addSession(t, "/root/projects/plannr", id, "Keep", "2026-03-01T00:00:00Z")
+	addSession(t, "/root/projects/plannr", other, "Stay", "2026-04-01T00:00:00Z")
+	if status, body := SetArchive(id, true); status != 200 || body["ok"] != true || !exists(path) {
+		t.Fatalf("archive %d %#v", status, body)
+	}
+	groups := ListGroups()
+	if len(groups) != 1 || len(groups[0].Sessions) != 2 {
+		t.Fatalf("%#v", groups)
+	}
+	archived := 0
+	for _, row := range groups[0].Sessions {
+		if row.ID == id && row.Archived {
+			archived++
+		}
+		if row.ID == other && row.Archived {
+			t.Fatal("other archived")
+		}
+	}
+	if archived != 1 {
+		t.Fatal(archived)
+	}
+	live, _ := json.Marshal([]map[string]any{{"session_id": id, "pid": os.Getpid(), "cwd": "/root/projects/plannr"}})
+	if status, _ := SetArchive(id, false); status != 200 {
+		t.Fatal(status)
+	}
+	if err := os.WriteFile(os.Getenv("GROK_ACTIVE_SESSIONS"), live, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if status, body := SetArchive(id, true); status != 409 || body["error"] != "This session is open in Grok" {
+		t.Fatalf("%d %#v", status, body)
+	}
+	if err := os.WriteFile(os.Getenv("GROK_ACTIVE_SESSIONS"), []byte("[]"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if status, _ := SetLock("session", id, true); status != 200 {
+		t.Fatal(status)
+	}
+	if status, body := SetArchive(id, true); status != 409 || body["error"] != "This session is locked" {
+		t.Fatalf("%d %#v", status, body)
+	}
+	if status, _ := SetLock("session", id, false); status != 200 {
+		t.Fatal(status)
+	}
+	if status, _ := SetLock("folder", "/root/projects/plannr", true); status != 200 {
+		t.Fatal(status)
+	}
+	if status, body := SetArchive(id, true); status != 409 || body["error"] != "This session is locked" {
+		t.Fatalf("folder %d %#v", status, body)
+	}
+	if status, _ := SetLock("folder", "/root/projects/plannr", false); status != 200 {
+		t.Fatal(status)
+	}
+	if status, body := SetArchive("not-an-id", true); status != 400 || body["error"] != "Invalid session id" {
+		t.Fatalf("%#v", body)
+	}
+	missing := "cccccccc-cccc-cccc-cccc-ccccccccccc1"
+	if status, _ := SetArchive(missing, true); status != 404 {
+		t.Fatal(status)
+	}
+	if status, _ := SetArchive(missing, false); status != 200 {
+		t.Fatal("unarchive missing")
+	}
+	if _, ok := loadArchives()[missing]; ok {
+		t.Fatal("missing id stored")
+	}
+	if status, _ := SetArchive(id, true); status != 200 || !exists(path) {
+		t.Fatal("rearchive")
+	}
+	if status, _ := SetArchive(other, true); status != 200 {
+		t.Fatal(status)
+	}
+	if status, _ := DeleteSession(id); status != 204 || exists(path) {
+		t.Fatal("delete")
+	}
+	if _, ok := loadArchives()[id]; ok {
+		t.Fatal("deleted id stays archived")
+	}
+	if _, ok := loadArchives()[other]; !ok {
+		t.Fatal("other archive cleared")
 	}
 }
 
