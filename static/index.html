@@ -392,10 +392,6 @@
         font-size: 0.75rem;
       }
       section.pinned .slip-name strong { font-weight: 560; }
-      section.pinned .slip-name .count {
-        color: var(--muted);
-        font-variant-numeric: tabular-nums;
-      }
       section.pinned .slip ul.rows {
         background: #121216;
         border: 1px solid var(--line);
@@ -403,7 +399,7 @@
         overflow: hidden;
       }
       section.pinned li.row {
-        grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
         background: #121216;
       }
       section.pinned .slip li.row:hover { background: var(--panel-2); }
@@ -783,7 +779,7 @@
         .search-line { width: 100%; }
         input[type="search"] { width: 100%; }
         li.row { grid-template-columns: auto minmax(0, 1fr) auto auto auto auto auto; }
-        section.pinned li.row { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+        section.pinned li.row { grid-template-columns: auto minmax(0, 1fr) auto; }
         li.skill { grid-template-columns: 1fr; }
         .when, .live { grid-column: 2; }
       }
@@ -1045,14 +1041,42 @@
         await load();
       }
 
-      function mergePinOrder(visible) {
-        const visibleSet = new Set(visible);
+      function pinFolderKey(id) {
+        for (const group of groups) {
+          if (group.sessions.some((session) => session.id === id)) return group.cwd;
+        }
+        return "";
+      }
+
+      function mergeClusteredPinOrder(visible) {
         const full = pinOrder.slice();
         for (const id of visible) {
           if (!full.includes(id)) full.push(id);
         }
-        let index = 0;
-        return full.map((id) => (visibleSet.has(id) ? visible[index++] : id));
+        const visibleSet = new Set(visible);
+        const buckets = new Map();
+        const folderOrder = [];
+        const take = (key) => {
+          if (buckets.has(key)) return;
+          buckets.set(key, []);
+          folderOrder.push(key);
+        };
+        for (const id of visible) take(pinFolderKey(id));
+        for (const id of full) take(pinFolderKey(id));
+        const wanted = new Map(folderOrder.map((key) => [key, visible.filter((id) => pinFolderKey(id) === key)]));
+        const cursor = new Map();
+        for (const id of full) {
+          const key = pinFolderKey(id);
+          if (visibleSet.has(id)) {
+            const list = wanted.get(key);
+            const index = cursor.get(key) || 0;
+            buckets.get(key).push(list[index]);
+            cursor.set(key, index + 1);
+          } else {
+            buckets.get(key).push(id);
+          }
+        }
+        return folderOrder.flatMap((key) => buckets.get(key));
       }
 
       function pinRows(section) {
@@ -1065,11 +1089,16 @@
 
       function layoutSlips(slips, rows) {
         const runs = [];
+        const byKey = new Map();
         for (const row of rows) {
-          const folder = row.dataset.folder || "";
-          const last = runs[runs.length - 1];
-          if (!last || last.folder !== folder) runs.push({ folder: folder, rows: [row] });
-          else last.rows.push(row);
+          const key = row.dataset.cwd || row.dataset.folder || "";
+          let run = byKey.get(key);
+          if (!run) {
+            run = { folder: row.dataset.folder || "", rows: [] };
+            byKey.set(key, run);
+            runs.push(run);
+          }
+          run.rows.push(row);
         }
         slips.replaceChildren();
         for (const run of runs) {
@@ -1080,12 +1109,6 @@
           const label = document.createElement("strong");
           label.textContent = run.folder;
           name.append(label);
-          if (run.rows.length > 1) {
-            const count = document.createElement("span");
-            count.className = "count";
-            count.textContent = String(run.rows.length);
-            name.append(count);
-          }
           const list = document.createElement("ul");
           list.className = "rows";
           for (const row of run.rows) list.append(row);
@@ -1094,15 +1117,9 @@
         }
       }
 
-      function pruneEmptySlips(slips) {
-        for (const slip of [...slips.querySelectorAll(".slip")]) {
-          if (!slip.querySelector("li")) slip.remove();
-        }
-      }
-
       async function commitPinOrder(section) {
         const visible = pinRows(section).map((row) => row.dataset.id);
-        const order = mergePinOrder(visible);
+        const order = mergeClusteredPinOrder(visible);
         if (order.join("\n") === pinOrder.join("\n")) return;
         showError("");
         let response;
@@ -1170,6 +1187,7 @@
           placeholder.className = "row drag-slot";
           placeholder.dataset.id = li.dataset.id;
           placeholder.dataset.folder = li.dataset.folder || "";
+          placeholder.dataset.cwd = li.dataset.cwd || "";
           placeholder.style.height = bounds.height + "px";
           section.classList.add("reordering");
           li.parentElement.insertBefore(placeholder, li);
@@ -1184,16 +1202,26 @@
           };
           const move = (ev) => {
             if (ev.pointerId !== event.pointerId) return;
-            const rows = [...slips.querySelectorAll("li.row")].filter((row) => row !== placeholder);
-            const target = rows.find((row) => {
-              const box = row.getBoundingClientRect();
-              return ev.clientY < box.top + box.height / 2;
-            });
+            const source = placeholder.closest(".slip");
             const before = pinRowOrder(section);
             const play = slideRows(section);
-            if (target) target.parentElement.insertBefore(placeholder, target);
-            else if (rows.length) rows[rows.length - 1].parentElement.append(placeholder);
-            pruneEmptySlips(slips);
+            const hit = [...slips.querySelectorAll(".slip")].find((slip) => {
+              const box = slip.getBoundingClientRect();
+              return ev.clientY >= box.top && ev.clientY <= box.bottom;
+            });
+            if (!hit || hit === source) {
+              const rows = [...source.querySelectorAll("li.row")].filter((row) => row !== placeholder);
+              const target = rows.find((row) => {
+                const box = row.getBoundingClientRect();
+                return ev.clientY < box.top + box.height / 2;
+              });
+              if (target) target.parentElement.insertBefore(placeholder, target);
+              else if (rows.length) rows[rows.length - 1].parentElement.append(placeholder);
+            } else {
+              const box = hit.getBoundingClientRect();
+              const beforeHit = ev.clientY < box.top + box.height / 2;
+              slips.insertBefore(source, beforeHit ? hit : hit.nextElementSibling);
+            }
             if (pinRowOrder(section) !== before) play();
             follow(ev.clientY);
           };
@@ -1235,9 +1263,23 @@
           const next = event.key === "ArrowUp" ? index - 1 : index + 1;
           if (next < 0 || next >= rows.length) return;
           event.preventDefault();
-          const reordered = rows.slice();
-          const [moved] = reordered.splice(index, 1);
-          reordered.splice(next, 0, moved);
+          const neighbor = rows[next];
+          const folder = li.dataset.cwd || "";
+          let reordered;
+          if ((neighbor.dataset.cwd || "") === folder) {
+            reordered = rows.slice();
+            const [moved] = reordered.splice(index, 1);
+            reordered.splice(next, 0, moved);
+          } else {
+            const block = rows.filter((row) => (row.dataset.cwd || "") === folder);
+            const rest = rows.filter((row) => (row.dataset.cwd || "") !== folder);
+            const neighborFolder = neighbor.dataset.cwd || "";
+            let at = rest.findIndex((row) => (row.dataset.cwd || "") === neighborFolder);
+            if (event.key === "ArrowDown") {
+              while (at < rest.length && (rest[at].dataset.cwd || "") === neighborFolder) at += 1;
+            }
+            reordered = rest.slice(0, at).concat(block, rest.slice(at));
+          }
           section.classList.add("reordering");
           const play = slideRows(section);
           layoutSlips(slips, reordered);
@@ -1576,7 +1618,10 @@
         li.className = "row";
         li.dataset.id = session.id;
         if (session.archived) li.dataset.archived = "true";
-        if (pinnedCopy) li.dataset.folder = group.label;
+        if (pinnedCopy) {
+          li.dataset.folder = group.label;
+          li.dataset.cwd = group.cwd;
+        }
         let lead;
         if (pinnedCopy) {
           lead = document.createElement("button");
@@ -1694,6 +1739,10 @@
         pinBtn.setAttribute("aria-label", session.pinned ? "Unpin " + session.title : "Pin " + session.title);
         pinBtn.title = session.pinned ? "Unpin" : "Pin";
         pinBtn.addEventListener("click", () => setPin(session.id, !session.pinned, pinBtn));
+        if (pinnedCopy) {
+          li.append(lead, main, when, pinBtn);
+          return li;
+        }
         const moveBtn = document.createElement("button");
         moveBtn.type = "button";
         moveBtn.className = "move";
@@ -1704,10 +1753,6 @@
         else if (protectedSession) moveBtn.title = "Locked";
         else moveBtn.title = "Move to another folder";
         if (!moveBtn.disabled) moveBtn.addEventListener("click", () => openMove(session));
-        if (pinnedCopy) {
-          li.append(lead, main, when, moveBtn, pinBtn);
-          return li;
-        }
         const lockBtn = document.createElement("button");
         lockBtn.type = "button";
         lockBtn.className = "lock";
