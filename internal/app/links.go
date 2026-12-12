@@ -80,22 +80,38 @@ func normalizeLinkCode(code string) (string, error) {
 }
 
 // warpCommands is the custom code, with grok --resume added last.
-// A bare ssh never returns, so the lines after it, including the resume,
-// run as that ssh's remote command.
-func warpCommands(code, id string) ([]string, error) {
+// A bare ssh stays interactive so Warp can attach its input editor.
+// typed is entered at that prompt. An ssh that already has a remote command
+// keeps the following lines on that command, because Warp will not attach.
+func warpCommands(code, id string) ([]string, string, error) {
 	if !idRE.MatchString(id) {
-		return nil, errLinkCode
+		return nil, "", errLinkCode
 	}
 	normalized, err := normalizeLinkCode(code)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	lines := []string{}
 	if normalized != "" {
 		lines = append(lines, strings.Split(normalized, "\n")...)
 	}
 	lines = append(lines, "grok --resume "+id)
-	return foldSSH(lines), nil
+	for i, line := range lines {
+		_, remote, ok := splitSSH(line)
+		if !ok {
+			continue
+		}
+		if remote != "" {
+			return foldSSH(lines), "", nil
+		}
+		typed := strings.Join(lines[i+1:], " && ")
+		if typed == "" {
+			break
+		}
+		out := append([]string{}, lines[:i+1]...)
+		return out, typed, nil
+	}
+	return lines, "", nil
 }
 
 func foldSSH(lines []string) []string {

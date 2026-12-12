@@ -306,13 +306,13 @@ class ScannerTests(unittest.TestCase):
         session_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"
         self.assertEqual(
             server.warp_commands("ssh root@host.example\n", session_id),
-            ["ssh -t root@host.example 'grok --resume " + session_id + "'"],
+            (["ssh root@host.example"], "grok --resume " + session_id),
         )
         self.assertEqual(
             server.warp_commands("ssh root@host.example 'cd /work'", session_id),
-            ["ssh -t root@host.example 'cd /work && grok --resume " + session_id + "'"],
+            (["ssh -t root@host.example 'cd /work && grok --resume " + session_id + "'"], ""),
         )
-        self.assertEqual(server.warp_commands("", session_id), ["grok --resume " + session_id])
+        self.assertEqual(server.warp_commands("", session_id), (["grok --resume " + session_id], ""))
         self.assertIsNone(server.warp_commands("ok", "not-an-id"))
         status, body = server.open_warp(session_id, "ssh root@host.example")
         if os.uname().sysname == "Darwin":

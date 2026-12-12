@@ -156,7 +156,7 @@ def _single_quote(value: str) -> str:
     return "'" + value.replace("'", "'\\''") + "'"
 
 
-def warp_commands(code: str, session_id: str) -> list[str] | None:
+def warp_commands(code: str, session_id: str) -> tuple[list[str], str] | None:
     if not ID_RE.fullmatch(session_id or ""):
         return None
     normalized = normalize_link_code(code or "")
@@ -169,19 +169,25 @@ def warp_commands(code: str, session_id: str) -> list[str] | None:
         if split is None:
             continue
         prefix, remote = split
+        if remote == "":
+            typed = " && ".join(lines[index + 1 :])
+            if not typed:
+                break
+            return lines[: index + 1], typed
         parts = ([remote] if remote else []) + lines[index + 1 :]
         if not parts:
             continue
-        return lines[:index] + [prefix + " " + _single_quote(" && ".join(parts))]
-    return lines
+        return lines[:index] + [prefix + " " + _single_quote(" && ".join(parts))], ""
+    return lines, ""
 
 
 def open_warp(session_id: str, code: str) -> tuple[int, dict]:
     if sys.platform != "darwin":
         return 404, {"error": "Not found"}
-    commands = warp_commands(code, session_id)
-    if commands is None:
+    planned = warp_commands(code, session_id)
+    if planned is None:
         return 400, {"error": "Unknown session"}
+    commands, _typed = planned
     directory = os.environ.get("GROK_WARP_DIR") or os.path.expanduser("~/.warp/tab_configs")
     try:
         os.makedirs(directory, exist_ok=True)

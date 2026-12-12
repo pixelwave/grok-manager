@@ -9,36 +9,64 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestWarpCommands(t *testing.T) {
 	id := "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"
-	got, err := warpCommands("ssh root@host.example\n\ncd /tmp", id)
+	resume := "grok --resume " + id
+	got, typed, err := warpCommands("ssh root@host.example\n\ncd /tmp", id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "ssh -t root@host.example 'cd /tmp && grok --resume " + id + "'"
-	if len(got) != 1 || got[0] != want {
-		t.Fatalf("%#v", got)
+	if len(got) != 1 || got[0] != "ssh root@host.example" || typed != "cd /tmp && "+resume {
+		t.Fatalf("%#v %q", got, typed)
 	}
-	plainSSH, err := warpCommands("ssh -p 22 root@host.example", id)
-	if err != nil || len(plainSSH) != 1 || plainSSH[0] != "ssh -t -p 22 root@host.example 'grok --resume "+id+"'" {
-		t.Fatalf("%#v %v", plainSSH, err)
+	plainSSH, typed, err := warpCommands("ssh -p 22 root@host.example", id)
+	if err != nil || len(plainSSH) != 1 || plainSSH[0] != "ssh -p 22 root@host.example" || typed != resume {
+		t.Fatalf("%#v %q %v", plainSSH, typed, err)
 	}
-	kept, err := warpCommands("echo hi\nssh -t root@host.example", id)
-	if err != nil || len(kept) != 2 || kept[0] != "echo hi" || kept[1] != "ssh -t root@host.example 'grok --resume "+id+"'" {
-		t.Fatalf("%#v %v", kept, err)
+	kept, typed, err := warpCommands("echo hi\nssh -t root@host.example", id)
+	if err != nil || len(kept) != 2 || kept[0] != "echo hi" || kept[1] != "ssh -t root@host.example" || typed != resume {
+		t.Fatalf("%#v %q %v", kept, typed, err)
 	}
-	quoted, err := warpCommands("ssh root@host.example 'cd /work'", id)
-	if err != nil || len(quoted) != 1 || quoted[0] != "ssh -t root@host.example 'cd /work && grok --resume "+id+"'" {
-		t.Fatalf("%#v %v", quoted, err)
+	quoted, typed, err := warpCommands("ssh root@host.example 'cd /work'", id)
+	if err != nil || typed != "" || len(quoted) != 1 || quoted[0] != "ssh -t root@host.example 'cd /work && "+resume+"'" {
+		t.Fatalf("%#v %q %v", quoted, typed, err)
 	}
-	plain, err := warpCommands("  \n", id)
-	if err != nil || len(plain) != 1 || plain[0] != "grok --resume "+id {
-		t.Fatalf("%#v %v", plain, err)
+	plain, typed, err := warpCommands("  \n", id)
+	if err != nil || typed != "" || len(plain) != 1 || plain[0] != resume {
+		t.Fatalf("%#v %q %v", plain, typed, err)
 	}
-	if _, err := warpCommands(strings.Repeat("a", maxLinkCode+1), id); err == nil {
+	if _, _, err := warpCommands(strings.Repeat("a", maxLinkCode+1), id); err == nil {
 		t.Fatal("length")
+	}
+}
+
+func TestInstrumentSSHAndWait(t *testing.T) {
+	line, path := instrumentSSH("ssh root@host.example", "/tmp/grok-manager-warp.log")
+	if line != "ssh -v -E '/tmp/grok-manager-warp.log' root@host.example" || path != "/tmp/grok-manager-warp.log" {
+		t.Fatalf("%s %s", line, path)
+	}
+	kept, watched := instrumentSSH("ssh -E /var/log/ssh-debug root@host.example", "/tmp/ignored")
+	if kept != "ssh -E /var/log/ssh-debug root@host.example" || watched != "/var/log/ssh-debug" {
+		t.Fatalf("%s %s", kept, watched)
+	}
+	dir := t.TempDir()
+	logPath := dir + "/ssh.log"
+	if err := os.WriteFile(logPath, []byte("debug1: Entering interactive session.\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	previous := warpSettle
+	warpSettle = 0
+	t.Cleanup(func() { warpSettle = previous })
+	if err := waitSSHLog(logPath, 0); err != nil {
+		t.Fatal(err)
+	}
+	warpSSHWait = 200 * time.Millisecond
+	t.Cleanup(func() { warpSSHWait = 25 * time.Second })
+	if err := waitSSHLog(dir+"/missing.log", 0); err == nil {
+		t.Fatal("expected timeout")
 	}
 }
 
