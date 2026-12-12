@@ -11,7 +11,7 @@ import (
 	"github.com/pixelwave/grok-manager/internal/app"
 )
 
-var Version = "2026.50.5"
+var Version = "2026.50.6"
 
 func isCLI(args []string) bool {
 	if len(args) < 2 {

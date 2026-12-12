@@ -9,7 +9,6 @@ import (
 	"runtime"
 	"strings"
 	"testing"
-	"time"
 )
 
 func TestWarpCommands(t *testing.T) {
@@ -43,30 +42,12 @@ func TestWarpCommands(t *testing.T) {
 	}
 }
 
-func TestInstrumentSSHAndWait(t *testing.T) {
-	line, path := instrumentSSH("ssh root@host.example", "/tmp/grok-manager-warp.log")
-	if line != "ssh -v -E '/tmp/grok-manager-warp.log' root@host.example" || path != "/tmp/grok-manager-warp.log" {
-		t.Fatalf("%s %s", line, path)
+func TestPromptReady(t *testing.T) {
+	if !promptReady("ssh root@host.example\nroot@host:~# ") || !promptReady("projects\n❯") {
+		t.Fatal("prompt")
 	}
-	kept, watched := instrumentSSH("ssh -E /var/log/ssh-debug root@host.example", "/tmp/ignored")
-	if kept != "ssh -E /var/log/ssh-debug root@host.example" || watched != "/var/log/ssh-debug" {
-		t.Fatalf("%s %s", kept, watched)
-	}
-	dir := t.TempDir()
-	logPath := dir + "/ssh.log"
-	if err := os.WriteFile(logPath, []byte("debug1: Entering interactive session.\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	previous := warpSettle
-	warpSettle = 0
-	t.Cleanup(func() { warpSettle = previous })
-	if err := waitSSHLog(logPath, 0); err != nil {
-		t.Fatal(err)
-	}
-	warpSSHWait = 200 * time.Millisecond
-	t.Cleanup(func() { warpSSHWait = 25 * time.Second })
-	if err := waitSSHLog(dir+"/missing.log", 0); err == nil {
-		t.Fatal("expected timeout")
+	if promptReady("ssh root@host.example") || promptReady("root@host password:") || promptReady("Starting shell ...\n#") || promptReady("Warpify SSH session\nroot@host:~#") {
+		t.Fatal("not a settled prompt")
 	}
 }
 
