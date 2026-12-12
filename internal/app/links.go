@@ -79,42 +79,27 @@ func normalizeLinkCode(code string) (string, error) {
 	return strings.Join(kept, "\n"), nil
 }
 
+// warpKeyboardSetup makes Grok ask Warp for the Kitty keyboard protocol.
+// Ctrl+M stays distinct from Enter, which a remote command otherwise collapses.
+const warpKeyboardSetup = "export TERM_PROGRAM=WarpTerminal COLORTERM=truecolor GROK_KITTY_KEYBOARD=query"
+
 // warpCommands is the custom code, with grok --resume added last.
-// A bare ssh stays interactive so Warp can attach its input editor.
-// typed is entered at that prompt. An ssh that already has a remote command
-// keeps the following lines on that command, because Warp will not attach.
-func warpCommands(code, id string) ([]string, string, error) {
+// An ssh line becomes one command ssh -tt invocation. The resume replaces
+// the remote shell, so Warp does not have to type a second line.
+func warpCommands(code, id string) ([]string, error) {
 	if !idRE.MatchString(id) {
-		return nil, "", errLinkCode
+		return nil, errLinkCode
 	}
 	normalized, err := normalizeLinkCode(code)
 	if err != nil {
-		return nil, "", err
+		return nil, err
 	}
 	lines := []string{}
 	if normalized != "" {
 		lines = append(lines, strings.Split(normalized, "\n")...)
 	}
-	lines = append(lines, "grok --resume "+id)
-	for i, line := range lines {
-		_, remote, ok := splitSSH(line)
-		if !ok {
-			continue
-		}
-		if remote != "" {
-			return foldSSH(lines), "", nil
-		}
-		typed := strings.Join(lines[i+1:], " && ")
-		if typed == "" {
-			break
-		}
-		out := append([]string{}, lines[:i+1]...)
-		return out, typed, nil
-	}
-	return lines, "", nil
-}
-
-func foldSSH(lines []string) []string {
+	resume := "grok --resume " + id
+	lines = append(lines, resume)
 	for i, line := range lines {
 		prefix, remote, ok := splitSSH(line)
 		if !ok {
@@ -124,27 +109,32 @@ func foldSSH(lines []string) []string {
 		if remote != "" {
 			parts = append(parts, remote)
 		}
-		if i+1 < len(lines) {
-			parts = append(parts, lines[i+1:]...)
+		for _, later := range lines[i+1:] {
+			if later == resume {
+				later = "exec " + later
+			}
+			parts = append(parts, later)
 		}
 		if len(parts) == 0 {
 			continue
 		}
 		out := append([]string{}, lines[:i]...)
-		return append(out, prefix+" "+singleQuote(strings.Join(parts, " && ")))
+		script := warpKeyboardSetup + "; " + strings.Join(parts, " && ")
+		return append(out, prefix+" "+singleQuote(script)), nil
 	}
-	return lines
+	return lines, nil
 }
 
 // splitSSH separates a connection line from a remote command already on it.
-// prefix is that line through the destination, with -t when it was missing.
+// prefix is command ssh through the destination, with -tt when no TTY flag was present.
 func splitSSH(line string) (string, string, bool) {
 	spans := shellWordSpans(line)
-	if len(spans) == 0 || (spans[0].text != "ssh" && !strings.HasSuffix(spans[0].text, "/ssh")) {
+	sshAt := sshTokenIndex(spans)
+	if sshAt < 0 {
 		return "", "", false
 	}
 	hostIndex := -1
-	for i := 1; i < len(spans); i++ {
+	for i := sshAt + 1; i < len(spans); i++ {
 		token := spans[i].text
 		if strings.HasPrefix(token, "-") && token != "-" {
 			if sshOptionTakesValue(token) {
@@ -158,12 +148,47 @@ func splitSSH(line string) (string, string, bool) {
 	if hostIndex < 0 {
 		return "", "", false
 	}
-	prefix := strings.TrimSpace(line[:spans[hostIndex].end])
 	var remote []string
 	for _, span := range spans[hostIndex+1:] {
 		remote = append(remote, span.text)
 	}
-	return withForcedTTY(prefix, spans[0].text), strings.Join(remote, " "), true
+	return commandSSH(spans, sshAt, hostIndex), strings.Join(remote, " "), true
+}
+
+func sshTokenIndex(spans []shellSpan) int {
+	if len(spans) == 0 {
+		return -1
+	}
+	if isSSH(spans[0].text) {
+		return 0
+	}
+	if spans[0].text == "command" && len(spans) > 1 && isSSH(spans[1].text) {
+		return 1
+	}
+	return -1
+}
+
+func isSSH(token string) bool {
+	return token == "ssh" || strings.HasSuffix(token, "/ssh")
+}
+
+func commandSSH(spans []shellSpan, sshAt, hostIndex int) string {
+	words := []string{"command", spans[sshAt].text}
+	hasTTY := false
+	for i := sshAt + 1; i <= hostIndex; i++ {
+		if spans[i].text == "-t" || spans[i].text == "-tt" {
+			hasTTY = true
+		}
+		words = append(words, spans[i].text)
+	}
+	if !hasTTY {
+		withTTY := make([]string, 0, len(words)+1)
+		withTTY = append(withTTY, words[:2]...)
+		withTTY = append(withTTY, "-tt")
+		withTTY = append(withTTY, words[2:]...)
+		words = withTTY
+	}
+	return strings.Join(words, " ")
 }
 
 func sshOptionTakesValue(token string) bool {
@@ -176,19 +201,6 @@ func sshOptionTakesValue(token string) bool {
 	default:
 		return false
 	}
-}
-
-func withForcedTTY(line, command string) string {
-	for _, word := range shellWords(line) {
-		if word == "-t" || word == "-tt" {
-			return line
-		}
-	}
-	rest := strings.TrimSpace(strings.TrimPrefix(line, command))
-	if rest == "" {
-		return command + " -t"
-	}
-	return command + " -t " + rest
 }
 
 func singleQuote(value string) string {
@@ -232,13 +244,4 @@ func shellWordSpans(line string) []shellSpan {
 	}
 	flush(len(line))
 	return spans
-}
-
-func shellWords(line string) []string {
-	spans := shellWordSpans(line)
-	words := make([]string, len(spans))
-	for i, span := range spans {
-		words[i] = span.text
-	}
-	return words
 }

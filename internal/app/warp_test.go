@@ -14,40 +14,38 @@ import (
 func TestWarpCommands(t *testing.T) {
 	id := "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"
 	resume := "grok --resume " + id
-	got, typed, err := warpCommands("ssh root@host.example\n\ncd /tmp", id)
+	remote := func(script string) string {
+		return singleQuote(warpKeyboardSetup + "; " + script)
+	}
+	got, err := warpCommands("ssh root@host.example\n\ncd /tmp", id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 1 || got[0] != "ssh root@host.example" || typed != "cd /tmp && "+resume {
-		t.Fatalf("%#v %q", got, typed)
+	if len(got) != 1 || got[0] != "command ssh -tt root@host.example "+remote("cd /tmp && exec "+resume) {
+		t.Fatalf("%#v", got)
 	}
-	plainSSH, typed, err := warpCommands("ssh -p 22 root@host.example", id)
-	if err != nil || len(plainSSH) != 1 || plainSSH[0] != "ssh -p 22 root@host.example" || typed != resume {
-		t.Fatalf("%#v %q %v", plainSSH, typed, err)
+	plainSSH, err := warpCommands("ssh -p 22 root@host.example", id)
+	if err != nil || len(plainSSH) != 1 || plainSSH[0] != "command ssh -tt -p 22 root@host.example "+remote("exec "+resume) {
+		t.Fatalf("%#v %v", plainSSH, err)
 	}
-	kept, typed, err := warpCommands("echo hi\nssh -t root@host.example", id)
-	if err != nil || len(kept) != 2 || kept[0] != "echo hi" || kept[1] != "ssh -t root@host.example" || typed != resume {
-		t.Fatalf("%#v %q %v", kept, typed, err)
+	kept, err := warpCommands("echo hi\nssh -t root@host.example", id)
+	if err != nil || len(kept) != 2 || kept[0] != "echo hi" || kept[1] != "command ssh -t root@host.example "+remote("exec "+resume) {
+		t.Fatalf("%#v %v", kept, err)
 	}
-	quoted, typed, err := warpCommands("ssh root@host.example 'cd /work'", id)
-	if err != nil || typed != "" || len(quoted) != 1 || quoted[0] != "ssh -t root@host.example 'cd /work && "+resume+"'" {
-		t.Fatalf("%#v %q %v", quoted, typed, err)
+	quoted, err := warpCommands("ssh root@host.example 'cd /work'", id)
+	if err != nil || len(quoted) != 1 || quoted[0] != "command ssh -tt root@host.example "+remote("cd /work && exec "+resume) {
+		t.Fatalf("%#v %v", quoted, err)
 	}
-	plain, typed, err := warpCommands("  \n", id)
-	if err != nil || typed != "" || len(plain) != 1 || plain[0] != resume {
-		t.Fatalf("%#v %q %v", plain, typed, err)
+	forced, err := warpCommands("command ssh -tt root@host.example", id)
+	if err != nil || len(forced) != 1 || forced[0] != "command ssh -tt root@host.example "+remote("exec "+resume) {
+		t.Fatalf("%#v %v", forced, err)
 	}
-	if _, _, err := warpCommands(strings.Repeat("a", maxLinkCode+1), id); err == nil {
+	plain, err := warpCommands("  \n", id)
+	if err != nil || len(plain) != 1 || plain[0] != resume {
+		t.Fatalf("%#v %v", plain, err)
+	}
+	if _, err := warpCommands(strings.Repeat("a", maxLinkCode+1), id); err == nil {
 		t.Fatal("length")
-	}
-}
-
-func TestPromptReady(t *testing.T) {
-	if !promptReady("ssh root@host.example\nroot@host:~# ") || !promptReady("projects\n❯") {
-		t.Fatal("prompt")
-	}
-	if promptReady("ssh root@host.example") || promptReady("root@host password:") || promptReady("Starting shell ...\n#") || promptReady("Warpify SSH session\nroot@host:~#") {
-		t.Fatal("not a settled prompt")
 	}
 }
 

@@ -101,7 +101,7 @@ def save_links(enabled: bool, code: str) -> tuple[int, dict]:
 
 
 def _ssh_option_takes_value(token: str) -> bool:
-    return len(token) == 2 and token[0] == "-" and token[1] in "bcDEeFIiJLlmOoPpQRWSw"
+    return len(token) == 2 and token[0] == "-" and token[1] in "bcDEeFIJLmOopQRWSw"
 
 
 def _shell_word_spans(line: str) -> list[tuple[str, int]]:
@@ -129,12 +129,39 @@ def _shell_word_spans(line: str) -> list[tuple[str, int]]:
     return spans
 
 
+def _is_ssh(token: str) -> bool:
+    return token == "ssh" or token.endswith("/ssh")
+
+
+def _ssh_token_index(spans: list[tuple[str, int]]) -> int:
+    if not spans:
+        return -1
+    if _is_ssh(spans[0][0]):
+        return 0
+    if spans[0][0] == "command" and len(spans) > 1 and _is_ssh(spans[1][0]):
+        return 1
+    return -1
+
+
+def _command_ssh(spans: list[tuple[str, int]], ssh_at: int, host_index: int) -> str:
+    words = ["command", spans[ssh_at][0]]
+    has_tty = False
+    for text, _ in spans[ssh_at + 1 : host_index + 1]:
+        if text in ("-t", "-tt"):
+            has_tty = True
+        words.append(text)
+    if not has_tty:
+        words = words[:2] + ["-tt"] + words[2:]
+    return " ".join(words)
+
+
 def _split_ssh(line: str) -> tuple[str, str] | None:
     spans = _shell_word_spans(line)
-    if not spans or (spans[0][0] != "ssh" and not spans[0][0].endswith("/ssh")):
+    ssh_at = _ssh_token_index(spans)
+    if ssh_at < 0:
         return None
     host_index = -1
-    index = 1
+    index = ssh_at + 1
     while index < len(spans):
         token = spans[index][0]
         if token.startswith("-") and token != "-":
@@ -144,50 +171,47 @@ def _split_ssh(line: str) -> tuple[str, str] | None:
         break
     if host_index < 0:
         return None
-    prefix = line[: spans[host_index][1]].strip()
     remote = " ".join(text for text, _ in spans[host_index + 1 :])
-    if not any(word in ("-t", "-tt") for word, _ in spans[: host_index + 1]):
-        rest = prefix[len(spans[0][0]) :].strip()
-        prefix = spans[0][0] + (" -t" if not rest else " -t " + rest)
-    return prefix, remote
+    return _command_ssh(spans, ssh_at, host_index), remote
 
 
 def _single_quote(value: str) -> str:
     return "'" + value.replace("'", "'\\''") + "'"
 
 
-def warp_commands(code: str, session_id: str) -> tuple[list[str], str] | None:
+WARP_KEYBOARD_SETUP = "export TERM_PROGRAM=WarpTerminal COLORTERM=truecolor GROK_KITTY_KEYBOARD=query"
+
+
+def warp_commands(code: str, session_id: str) -> list[str] | None:
     if not ID_RE.fullmatch(session_id or ""):
         return None
     normalized = normalize_link_code(code or "")
     if normalized is None:
         return None
     lines = normalized.split("\n") if normalized else []
-    lines.append(f"grok --resume {session_id}")
+    resume = f"grok --resume {session_id}"
+    lines.append(resume)
     for index, line in enumerate(lines):
         split = _split_ssh(line)
         if split is None:
             continue
         prefix, remote = split
-        if remote == "":
-            typed = " && ".join(lines[index + 1 :])
-            if not typed:
-                break
-            return lines[: index + 1], typed
-        parts = ([remote] if remote else []) + lines[index + 1 :]
+        parts = [remote] if remote else []
+        for later in lines[index + 1 :]:
+            parts.append("exec " + later if later == resume else later)
         if not parts:
             continue
-        return lines[:index] + [prefix + " " + _single_quote(" && ".join(parts))], ""
-    return lines, ""
+        script = WARP_KEYBOARD_SETUP + "; " + " && ".join(parts)
+        return lines[:index] + [prefix + " " + _single_quote(script)]
+    return lines
 
 
 def open_warp(session_id: str, code: str) -> tuple[int, dict]:
     if sys.platform != "darwin":
         return 404, {"error": "Not found"}
-    planned = warp_commands(code, session_id)
-    if planned is None:
+    commands = warp_commands(code, session_id)
+    if commands is None:
         return 400, {"error": "Unknown session"}
-    commands, _typed = planned
     directory = os.environ.get("GROK_WARP_DIR") or os.path.expanduser("~/.warp/tab_configs")
     try:
         os.makedirs(directory, exist_ok=True)

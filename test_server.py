@@ -304,15 +304,17 @@ class ScannerTests(unittest.TestCase):
 
     def test_warp_command_and_route_stay_off_this_platform(self):
         session_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"
+        resume = "grok --resume " + session_id
+        remote = lambda script: "'" + server.WARP_KEYBOARD_SETUP + "; " + script + "'"
         self.assertEqual(
             server.warp_commands("ssh root@host.example\n", session_id),
-            (["ssh root@host.example"], "grok --resume " + session_id),
+            ["command ssh -tt root@host.example " + remote("exec " + resume)],
         )
         self.assertEqual(
             server.warp_commands("ssh root@host.example 'cd /work'", session_id),
-            (["ssh -t root@host.example 'cd /work && grok --resume " + session_id + "'"], ""),
+            ["command ssh -tt root@host.example " + remote("cd /work && exec " + resume)],
         )
-        self.assertEqual(server.warp_commands("", session_id), (["grok --resume " + session_id], ""))
+        self.assertEqual(server.warp_commands("", session_id), [resume])
         self.assertIsNone(server.warp_commands("ok", "not-an-id"))
         status, body = server.open_warp(session_id, "ssh root@host.example")
         if os.uname().sysname == "Darwin":
