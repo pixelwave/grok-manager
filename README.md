@@ -24,7 +24,7 @@ A local page for the Grok sessions on one machine, grouped by project folder. Yo
 
 ## Releases
 
-Current version: **2026.50.6**. A release is `YYYY.W.R`: the ISO week-year, the ISO week, and the release inside that week, taken from the publication time in Europe/Berlin. Releases through 26.11.13 keep their `YY.MM.DD` numbers. Notes are in [CHANGELOG.md](CHANGELOG.md).
+Current version: **2026.50.7**. A release is `YYYY.W.R`: the ISO week-year, the ISO week, and the release inside that week, taken from the publication time in Europe/Berlin. Releases through 26.11.13 keep their `YY.MM.DD` numbers. Notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 

@@ -109,6 +109,18 @@ func TestSavedQuotaSkipsRead(t *testing.T) {
 }
 
 func TestQuotaRefreshRoute(t *testing.T) {
+	previous := fetchLatestRelease
+	fetchLatestRelease = func() (releaseInfo, error) {
+		return releaseInfo{Tag: "2026.50.6"}, nil
+	}
+	t.Cleanup(func() {
+		fetchLatestRelease = previous
+		updateMu.Lock()
+		updateChecked = time.Time{}
+		updateStatus = UpdateStatus{}
+		updateRunning = false
+		updateMu.Unlock()
+	})
 	server := httptest.NewServer(Server{Version: "1.4", Port: 18090}.Handler())
 	defer server.Close()
 	response, err := http.Post(server.URL+"/api/quota", "application/json", nil)
@@ -125,6 +137,36 @@ func TestQuotaRefreshRoute(t *testing.T) {
 	}
 	if _, ok := body["quota"]; !ok || body["quota"] != nil {
 		t.Fatalf("%#v", body)
+	}
+	update, _ := body["update"].(map[string]any)
+	if update["available"] != true || update["latest"] != "2026.50.6" {
+		t.Fatalf("%#v", body["update"])
+	}
+}
+
+func TestForceUpdateBypassesTimer(t *testing.T) {
+	previous := fetchLatestRelease
+	fetchLatestRelease = func() (releaseInfo, error) {
+		return releaseInfo{Tag: "2026.50.6"}, nil
+	}
+	t.Cleanup(func() {
+		fetchLatestRelease = previous
+		updateMu.Lock()
+		updateChecked = time.Time{}
+		updateStatus = UpdateStatus{}
+		updateRunning = false
+		updateMu.Unlock()
+	})
+	updateMu.Lock()
+	updateChecked = time.Now()
+	updateStatus = UpdateStatus{}
+	updateMu.Unlock()
+	if CheckUpdate("2026.50.5").Available {
+		t.Fatal("cached result")
+	}
+	status := ForceUpdate("2026.50.5")
+	if !status.Available || status.Latest != "2026.50.6" {
+		t.Fatalf("%+v", status)
 	}
 }
 

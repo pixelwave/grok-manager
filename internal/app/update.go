@@ -49,8 +49,23 @@ func CheckUpdate(version string) UpdateStatus {
 	return updateStatus
 }
 
+// ForceUpdate looks up the latest release now. The weekly refresh button uses
+// this so a manual check does not wait for the 30 minute timer.
+func ForceUpdate(version string) UpdateStatus {
+	info, err := fetchLatestRelease()
+	updateMu.Lock()
+	defer updateMu.Unlock()
+	updateRunning = false
+	updateChecked = time.Now()
+	if err != nil {
+		return updateStatus
+	}
+	updateStatus = UpdateStatus{Available: Newer(info.Tag, version), Latest: strings.TrimPrefix(info.Tag, "v")}
+	return updateStatus
+}
+
 func refreshUpdate(version string) {
-	info, err := latestRelease()
+	info, err := fetchLatestRelease()
 	updateMu.Lock()
 	defer updateMu.Unlock()
 	updateRunning = false
@@ -61,6 +76,8 @@ func refreshUpdate(version string) {
 	}
 	updateStatus = UpdateStatus{Available: Newer(info.Tag, version), Latest: strings.TrimPrefix(info.Tag, "v")}
 }
+
+var fetchLatestRelease = latestRelease
 
 func latestRelease() (releaseInfo, error) {
 	request, err := http.NewRequest(http.MethodGet, releaseAPI, nil)

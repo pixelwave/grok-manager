@@ -111,11 +111,12 @@ func (server Server) quota(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	quota, ok := ForceQuota()
+	update := ForceUpdate(server.Version)
 	if !ok {
-		writeJSON(w, 200, map[string]any{"quota": nil, "quotaError": quotaError()})
+		writeJSON(w, 200, map[string]any{"quota": nil, "quotaError": quotaError(), "update": update})
 		return
 	}
-	writeJSON(w, 200, map[string]any{"quota": quota, "quotaError": ""})
+	writeJSON(w, 200, map[string]any{"quota": quota, "quotaError": "", "update": update})
 }
 
 func (server Server) peers(w http.ResponseWriter, r *http.Request) {
