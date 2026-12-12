@@ -4,6 +4,10 @@ The next release is `YYYY.W.R`. `YYYY` is the ISO week-year and `W` is the ISO w
 
 Releases through 26.11.13 stay as published. Those numbers are the publish day, `YY.MM.DD`. 28 October 2026 is `26.10.28`. Another release that same day is `26.10.28.2`, then `26.10.28.3`. The next day starts again at three numbers, `26.10.29`.
 
+## 2026.50.10 — 12 December 2026
+
+- Pinned sessions that follow one another from the same folder share a card, with the folder name above it. On those rows, lock, archive, and delete are hidden.
+
 ## 2026.50.9 — 12 December 2026
 
 - Archive a session from the button next to the lock. It appears in the collapsed Archive section of that project. The transcript stays where it is. Click the button again to bring the session back.
