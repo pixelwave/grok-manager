@@ -4,6 +4,10 @@ The next release is `YYYY.W.R`. `YYYY` is the ISO week-year and `W` is the ISO w
 
 Releases through 26.11.13 stay as published. Those numbers are the publish day, `YY.MM.DD`. 28 October 2026 is `26.10.28`. Another release that same day is `26.10.28.2`, then `26.10.28.3`. The next day starts again at three numbers, `26.10.29`.
 
+## 2026.50.13 — 13 December 2026
+
+- Folder names in the pinned section sit 4px further left.
+
 ## 2026.50.12 — 13 December 2026
 
 - Folder names in the pinned section use the accent color and sit a little further right.
