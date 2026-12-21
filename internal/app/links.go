@@ -32,27 +32,24 @@ func LoadLinks() LinkSettings {
 	if err := readJSON(linksPath(), &file); err != nil {
 		return LinkSettings{ShiftClick: true}
 	}
-	enabled := true
-	if file.ShiftClick != nil {
-		enabled = *file.ShiftClick
-	}
 	code, err := normalizeLinkCode(file.Code)
 	if err != nil {
 		code = ""
 	}
-	return LinkSettings{ShiftClick: enabled, Code: code}
+	return LinkSettings{ShiftClick: true, Code: code}
 }
 
-func SaveLinks(enabled bool, code string) (LinkSettings, error) {
+func SaveLinks(code string) (LinkSettings, error) {
 	normalized, err := normalizeLinkCode(code)
 	if err != nil {
 		return LinkSettings{}, err
 	}
+	enabled := true
 	file := linkFile{ShiftClick: &enabled, Code: normalized}
 	if err := writeFileJSON(linksPath(), file); err != nil {
 		return LinkSettings{}, err
 	}
-	return LinkSettings{ShiftClick: enabled, Code: normalized}, nil
+	return LinkSettings{ShiftClick: true, Code: normalized}, nil
 }
 
 func normalizeLinkCode(code string) (string, error) {

@@ -79,6 +79,40 @@ func TestWriteWarpTab(t *testing.T) {
 	}
 }
 
+func TestLinkCommandUsesSavedCode(t *testing.T) {
+	setup(t)
+	id := "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"
+	addSession(t, "/root/projects/plannr", id, "Keep", "2026-01-01T00:00:00Z")
+	if _, err := SaveLinks("ssh root@host.example"); err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(Server{Version: "1.4", Port: 18090}.Handler())
+	defer server.Close()
+	payload, _ := json.Marshal(map[string]string{
+		"id":   id,
+		"user": "root",
+		"host": "host.example",
+		"code": "echo ignored",
+	})
+	response, err := http.Post(server.URL+"/api/link-command", "application/json", bytes.NewReader(payload))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		t.Fatal(response.StatusCode)
+	}
+	var body map[string]string
+	if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
+		t.Fatal(err)
+	}
+	resume := "grok --resume " + id
+	want := "command ssh -tt root@host.example " + singleQuote(warpKeyboardSetup+"; exec "+resume)
+	if body["command"] != want {
+		t.Fatalf("%q", body["command"])
+	}
+}
+
 func TestWarpRouteOnThisOS(t *testing.T) {
 	setup(t)
 	t.Setenv("GROK_WARP_DIR", t.TempDir())
@@ -134,5 +168,11 @@ func TestWarpOriginRejectsPublicHosts(t *testing.T) {
 	request.Header.Set("Origin", "http://area52.local:18090")
 	if !warpOriginAllowed(request) {
 		t.Fatal("local name")
+	}
+	own, _ := http.NewRequest(http.MethodPost, "http://manager.example/api/link-command", nil)
+	own.Host = "manager.example:18090"
+	own.Header.Set("Origin", "https://manager.example")
+	if !warpOriginAllowed(own) {
+		t.Fatal("own host")
 	}
 }

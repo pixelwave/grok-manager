@@ -4,6 +4,12 @@ The next release is `YYYY.W.R`. `YYYY` is the ISO week-year and `W` is the ISO w
 
 Releases through 26.11.13 stay as published. Those numbers are the publish day, `YY.MM.DD`. 28 October 2026 is `26.10.28`. Another release that same day is `26.10.28.2`, then `26.10.28.3`. The next day starts again at three numbers, `26.10.29`.
 
+## 2026.52.1 — 21 December 2026
+
+- Click a folder name in the pinned section to scroll to that project.
+- Option-click a session id to copy the Warp command. Click still copies `grok --resume`. Shift-click still opens Warp.
+- Settings keeps the custom code and drops the Shift-click switch. Shift-click stays on. The three session-id shortcuts are listed under the code.
+
 ## 2026.51.1 — 15 December 2026
 
 - The pink wash in the pinned section sits behind the rows, so the session titles stay white.

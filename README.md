@@ -11,12 +11,12 @@ A local page for the Grok sessions on one machine, grouped by project folder. Yo
 
 ## Highlights
 
-- Copy a session id as `grok --resume <session-id>`, or a project path as `cd <path>`. On a Mac, Shift-click a session id to open it in Warp. An ssh line in Settings connects with `command ssh -tt` and starts `grok --resume` for that id on the host. Shift-click does nothing on Windows and Linux, and when Session Links turns it off.
+- Copy a session id as `grok --resume <session-id>`, or a project path as `cd <path>`. Option-click copies the Warp command. On a Mac, Shift-click opens that command in Warp. An ssh line in Settings connects with `command ssh -tt` and starts `grok --resume` for that id on the host. Shift-click does nothing on Windows and Linux.
 - Move a session into another listed folder. The transcript stays as it was written.
 - Lock a session or a folder so it cannot be moved or deleted until you unlock it. An open session is marked **Session Active** and stays put.
 - Archive a session into the collapsed Archive section of its project. The transcript stays where it is.
 - Collapse one project, or use **Collapse all** at the top.
-- Pin a session to the accent panel and drag it to reorder. Pins from the same folder share one card, with the folder name above it.
+- Pin a session to the accent panel and drag it to reorder. Pins from the same folder share one card, with the folder name above it. Click that name to jump to the project.
 - Custom skills on this machine sit between Pinned and All sessions. The slash name copies the command.
 - The line under the title names this computer. **ADD** saves another machine by name and URL. Managers on the same network show up there on their own.
 - **Update available**, under that line, installs a newer release on this machine.
@@ -25,7 +25,7 @@ A local page for the Grok sessions on one machine, grouped by project folder. Yo
 
 ## Releases
 
-Current version: **2026.51.1**. A release is `YYYY.W.R`: the ISO week-year, the ISO week, and the release inside that week, taken from the publication time in Europe/Berlin. Releases through 26.11.13 keep their `YY.MM.DD` numbers. Notes are in [CHANGELOG.md](CHANGELOG.md).
+Current version: **2026.52.1**. A release is `YYYY.W.R`: the ISO week-year, the ISO week, and the release inside that week, taken from the publication time in Europe/Berlin. Releases through 26.11.13 keep their `YY.MM.DD` numbers. Notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 

@@ -351,6 +351,10 @@ class ScannerTests(unittest.TestCase):
             ["command ssh -tt root@host.example " + remote("cd /work && exec " + resume)],
         )
         self.assertEqual(server.warp_commands("", session_id), [resume])
+        status, command = server.link_command(session_id, "ssh root@host.example")
+        self.assertEqual(status, 200)
+        self.assertEqual(command["command"], "command ssh -tt root@host.example " + remote("exec " + resume))
+        self.assertEqual(server.save_links("ssh root@host.example")[1]["shiftClick"], True)
         self.assertIsNone(server.warp_commands("ok", "not-an-id"))
         status, body = server.open_warp(session_id, "ssh root@host.example")
         if os.uname().sysname == "Darwin":

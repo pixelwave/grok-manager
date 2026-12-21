@@ -78,21 +78,20 @@ def load_links() -> dict:
         return {"shiftClick": True, "code": ""}
     if not isinstance(data, dict):
         return {"shiftClick": True, "code": ""}
-    enabled = data.get("shiftClick", True)
     code = normalize_link_code(data.get("code") or "")
-    if not isinstance(enabled, bool) or code is None:
+    if code is None:
         return {"shiftClick": True, "code": ""}
-    return {"shiftClick": enabled, "code": code}
+    return {"shiftClick": True, "code": code}
 
 
-def save_links(enabled: bool, code: str) -> tuple[int, dict]:
+def save_links(code: str) -> tuple[int, dict]:
     normalized = normalize_link_code(code)
-    if not isinstance(enabled, bool) or normalized is None:
+    if normalized is None:
         return 400, {"error": "That code is too long."}
     path = links_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     temporary = path + ".tmp"
-    body = {"shiftClick": enabled, "code": normalized}
+    body = {"shiftClick": True, "code": normalized}
     with open(temporary, "w", encoding="utf-8") as handle:
         json.dump(body, handle, indent=2)
         handle.write("\n")
@@ -204,6 +203,13 @@ def warp_commands(code: str, session_id: str) -> list[str] | None:
         script = WARP_KEYBOARD_SETUP + "; " + " && ".join(parts)
         return lines[:index] + [prefix + " " + _single_quote(script)]
     return lines
+
+
+def link_command(session_id: str, code: str) -> tuple[int, dict]:
+    commands = warp_commands(code, session_id)
+    if commands is None:
+        return 400, {"error": "Unknown session"}
+    return 200, {"command": "\n".join(commands)}
 
 
 def open_warp(session_id: str, code: str) -> tuple[int, dict]:
@@ -1328,8 +1334,12 @@ class Handler(BaseHTTPRequestHandler):
             status, body = open_warp(payload.get("id") or "", payload.get("code") or "")
             self._send_json(status, body)
             return
+        if path == "/api/link-command":
+            status, body = link_command(payload.get("id") or "", payload.get("code") or "")
+            self._send_json(status, body)
+            return
         if path == "/api/links":
-            status, body = save_links(payload.get("shiftClick"), payload.get("code") or "")
+            status, body = save_links(payload.get("code") or "")
             self._send_json(status, body)
             return
         if path == "/api/skills":

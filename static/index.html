@@ -383,15 +383,33 @@
         position: relative;
         z-index: 1;
       }
-      section.pinned .slip-name {
+      section.pinned button.slip-name {
         display: flex;
         align-items: baseline;
+        align-self: flex-start;
         gap: 0.45rem;
         margin: 0 0.2rem 0.35rem calc(0.2rem + 6px);
+        padding: 0;
+        border: 0;
+        background: none;
         color: var(--accent);
+        font: inherit;
         font-size: 0.75rem;
+        text-align: left;
+        cursor: pointer;
       }
-      section.pinned .slip-name strong { font-weight: 560; }
+      section.pinned button.slip-name strong { font-weight: 560; }
+      section.pinned button.slip-name:hover,
+      section.pinned button.slip-name:focus-visible {
+        text-decoration: underline;
+        text-underline-offset: 0.18em;
+      }
+      section.pinned button.slip-name:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+        border-radius: 4px;
+      }
+      #list > section[data-cwd] { scroll-margin-top: 1.25rem; }
       section.pinned .slip ul.rows {
         background: #121216;
         border: 1px solid var(--line);
@@ -679,37 +697,45 @@
       .dialog .field-error { color: var(--danger); font-size: 0.85rem; }
       .dialog.settings { width: min(520px, 100%); }
       .settings-section { margin: 0.9rem 0 0.2rem; color: var(--fg); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; }
-      .setting-row {
+      ul.shortcuts {
+        list-style: none;
+        margin: 0.95rem 0 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+      }
+      ul.shortcuts li {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 1rem;
-        margin-top: 0.75rem;
-        color: var(--fg);
-        font-size: 0.92rem;
+        gap: 0.75rem;
+        color: var(--muted);
+        font-size: 0.8rem;
       }
-      button.switch {
-        position: relative;
-        width: 2.5rem;
+      ul.shortcuts .keys {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.28rem;
+        flex: none;
+      }
+      ul.shortcuts kbd {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.4rem;
         height: 1.4rem;
-        padding: 0;
-        border-radius: 999px;
+        padding: 0 0.4rem;
         border: 1px solid var(--line);
-        background: #0c0c0e;
-        cursor: pointer;
+        border-radius: 6px;
+        background: linear-gradient(180deg, #22222a, #121216);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 0 rgba(0, 0, 0, 0.35);
+        color: var(--fg);
+        font-family: inherit;
+        font-size: 0.72rem;
+        font-weight: 560;
+        line-height: 1;
       }
-      button.switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
-      button.switch::after {
-        content: "";
-        position: absolute;
-        top: 0.14rem;
-        left: 0.14rem;
-        width: 0.98rem;
-        height: 0.98rem;
-        border-radius: 50%;
-        background: white;
-      }
-      button.switch[aria-checked="true"]::after { transform: translateX(1.08rem); }
       textarea.code {
         display: block;
         width: 100%;
@@ -726,7 +752,7 @@
         line-height: 1.45;
       }
       textarea.code:focus { outline: none; border-color: var(--accent); }
-      .setting-note { margin-top: 0.45rem; color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
+      textarea.code::placeholder { color: #6e6e78; }
       .dialog-back {
         position: fixed;
         inset: 0;
@@ -850,14 +876,14 @@
       <div class="dialog settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <h3 id="settings-title">Settings</h3>
         <div class="settings-section">Session Links</div>
-        <div class="setting-row">
-          <span id="shift-label">Open Warp with custom code (SHIFT + CLICK)</span>
-          <button class="switch" id="shift-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="shift-label"></button>
-        </div>
         <label class="move-field" for="link-code">Custom code
-          <textarea class="code" id="link-code" spellcheck="false" maxlength="8000"></textarea>
+          <textarea class="code" id="link-code" spellcheck="false" maxlength="8000" placeholder="ssh user@host"></textarea>
         </label>
-        <p class="setting-note">An ssh line opens Warp with command ssh -tt. grok --resume and the session id run on that host, and Grok asks Warp for the keyboard protocol.</p>
+        <ul class="shortcuts" aria-label="Session id clicks">
+          <li><span>Copy grok --resume</span><span class="keys"><kbd>Click</kbd></span></li>
+          <li><span>Open in Warp</span><span class="keys"><kbd>⇧</kbd><kbd>Click</kbd></span></li>
+          <li><span>Copy the Warp command</span><span class="keys"><kbd id="option-key" aria-label="Option">⌥</kbd><kbd>Click</kbd></span></li>
+        </ul>
         <p class="field-error" id="settings-error" hidden></p>
         <div class="actions">
           <button class="ghost" id="settings-cancel" type="button">Cancel</button>
@@ -910,8 +936,13 @@
       const CHEVRONS_DOWN_UP_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg>';
       const foldAllBtn = document.getElementById("fold-all");
       const settingsDialog = document.getElementById("settings-dialog");
-      const shiftToggle = document.getElementById("shift-toggle");
       const linkCode = document.getElementById("link-code");
+      const optionKey = document.getElementById("option-key");
+      const macPointer = /Mac|iPhone|iPad/.test(navigator.platform) || navigator.userAgent.includes("Mac");
+      if (!macPointer) {
+        optionKey.textContent = "Alt";
+        optionKey.setAttribute("aria-label", "Alt");
+      }
       const settingsError = document.getElementById("settings-error");
       const settingsCancel = document.getElementById("settings-cancel");
       const settingsSave = document.getElementById("settings-save");
@@ -1087,6 +1118,14 @@
         return [...section.querySelectorAll("li.row")].map((row) => row.dataset.id).join("\n");
       }
 
+      function scrollToFolder(cwd) {
+        if (!cwd) return;
+        const section = [...listEl.querySelectorAll("section[data-cwd]")].find((item) => item.dataset.cwd === cwd);
+        if (!section) return;
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        section.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      }
+
       function layoutSlips(slips, rows) {
         const runs = [];
         const byKey = new Map();
@@ -1094,7 +1133,7 @@
           const key = row.dataset.cwd || row.dataset.folder || "";
           let run = byKey.get(key);
           if (!run) {
-            run = { folder: row.dataset.folder || "", rows: [] };
+            run = { folder: row.dataset.folder || "", cwd: row.dataset.cwd || "", rows: [] };
             byKey.set(key, run);
             runs.push(run);
           }
@@ -1104,11 +1143,17 @@
         for (const run of runs) {
           const slip = document.createElement("div");
           slip.className = "slip";
-          const name = document.createElement("div");
+          const name = document.createElement("button");
+          name.type = "button";
           name.className = "slip-name";
           const label = document.createElement("strong");
           label.textContent = run.folder;
           name.append(label);
+          if (run.cwd) {
+            name.title = "Show this folder";
+            name.setAttribute("aria-label", "Show " + (run.folder || "folder"));
+            name.addEventListener("click", () => scrollToFolder(run.cwd));
+          }
           const list = document.createElement("ul");
           list.className = "rows";
           for (const row of run.rows) list.append(row);
@@ -1705,8 +1750,13 @@
         idBtn.type = "button";
         idBtn.className = "id";
         idBtn.textContent = session.id;
-        idBtn.title = linkSettings.shiftClick ? "Copy grok --resume command. Shift-click opens it in Warp." : "Copy grok --resume command";
+        idBtn.title = "Click copies grok --resume. Shift-click opens Warp. " + (macPointer ? "Option-click" : "Alt-click") + " copies the Warp command.";
         idBtn.addEventListener("click", (event) => {
+          if (event.altKey) {
+            event.preventDefault();
+            copyWarpCommand(session.id, idBtn);
+            return;
+          }
           if (event.shiftKey) {
             event.preventDefault();
             openWarp(session.id, idBtn);
@@ -1786,8 +1836,28 @@
         return li;
       }
 
+      async function copyWarpCommand(id, button) {
+        let response;
+        try {
+          response = await fetch("/api/link-command", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: id, user: sshUser, host: location.hostname, code: linkSettings.code }),
+          });
+        } catch {
+          showError("Could not copy the Warp command.");
+          return;
+        }
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload || typeof payload.command !== "string" || !payload.command) {
+          showError((payload && payload.error) || "Could not copy the Warp command.");
+          return;
+        }
+        showError("");
+        copyText(payload.command, button);
+      }
+
       async function openWarp(id, button) {
-        if (!linkSettings.shiftClick) return;
         const port = location.port || "18090";
         const target = warpHere ? "/api/warp" : "http://127.0.0.1:" + port + "/api/warp";
         let response;
@@ -2422,17 +2492,11 @@
       }
 
       function openSettings() {
-        shiftToggle.setAttribute("aria-checked", linkSettings.shiftClick ? "true" : "false");
         linkCode.value = linkSettings.code;
         showSettingsError("");
         settingsDialog.hidden = false;
-        shiftToggle.focus();
+        linkCode.focus();
       }
-
-      shiftToggle.addEventListener("click", () => {
-        const on = shiftToggle.getAttribute("aria-checked") !== "true";
-        shiftToggle.setAttribute("aria-checked", on ? "true" : "false");
-      });
 
       openSettingsBtn.addEventListener("click", openSettings);
       settingsCancel.addEventListener("click", closeSettings);
@@ -2444,10 +2508,7 @@
           response = await fetch("/api/links", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              shiftClick: shiftToggle.getAttribute("aria-checked") === "true",
-              code: linkCode.value,
-            }),
+            body: JSON.stringify({ code: linkCode.value }),
           });
         } catch {
           settingsSave.disabled = false;

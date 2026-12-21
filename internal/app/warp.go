@@ -83,7 +83,11 @@ func warpOriginAllowed(r *http.Request) bool {
 	if origin == "" {
 		return true
 	}
-	return privateOrLocalHost(originHostname(origin))
+	host := originHostname(origin)
+	if privateOrLocalHost(host) || sameMachineHost(host) {
+		return true
+	}
+	return host != "" && host == requestHost(r)
 }
 
 func setWarpCORS(w http.ResponseWriter, r *http.Request) {
@@ -130,23 +134,20 @@ func sessionKnown(id string) bool {
 	return false
 }
 
-func (server Server) warp(w http.ResponseWriter, r *http.Request) {
-	if runtime.GOOS != "darwin" {
-		writeJSON(w, http.StatusNotFound, map[string]any{"error": "Not found"})
-		return
-	}
-	if !warpOriginAllowed(r) {
-		writeJSON(w, http.StatusForbidden, map[string]any{"error": "Not found"})
-		return
-	}
+type warpRequest struct {
+	id   string
+	code string
+}
+
+func readWarpRequest(w http.ResponseWriter, r *http.Request) (warpRequest, bool) {
 	setWarpCORS(w, r)
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusNoContent)
-		return
+		return warpRequest{}, false
 	}
 	if r.Method != http.MethodPost {
 		writeJSON(w, http.StatusNotFound, map[string]any{"error": "Not found"})
-		return
+		return warpRequest{}, false
 	}
 	var payload struct {
 		ID   string `json:"id"`
@@ -157,27 +158,38 @@ func (server Server) warp(w http.ResponseWriter, r *http.Request) {
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384))
 	if err := decoder.Decode(&payload); err != nil || !idRE.MatchString(payload.ID) {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Unknown session"})
-		return
+		return warpRequest{}, false
 	}
 	_, _, local, ok := sshTarget(r, payload.User, payload.Host)
 	if !ok {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Unknown session"})
-		return
+		return warpRequest{}, false
 	}
 	if local && !sessionKnown(payload.ID) {
 		writeJSON(w, http.StatusNotFound, map[string]any{"error": "Session not found"})
-		return
+		return warpRequest{}, false
 	}
-	settings := LoadLinks()
 	code := payload.Code
 	if local {
-		if !settings.ShiftClick {
-			writeJSON(w, http.StatusNotFound, map[string]any{"error": "Not found"})
-			return
-		}
-		code = settings.Code
+		code = LoadLinks().Code
 	}
-	commands, err := warpCommands(code, payload.ID)
+	return warpRequest{id: payload.ID, code: code}, true
+}
+
+func (server Server) warp(w http.ResponseWriter, r *http.Request) {
+	if runtime.GOOS != "darwin" {
+		writeJSON(w, http.StatusNotFound, map[string]any{"error": "Not found"})
+		return
+	}
+	if !warpOriginAllowed(r) {
+		writeJSON(w, http.StatusForbidden, map[string]any{"error": "Not found"})
+		return
+	}
+	request, ok := readWarpRequest(w, r)
+	if !ok {
+		return
+	}
+	commands, err := warpCommands(request.code, request.id)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
 		return
@@ -187,4 +199,21 @@ func (server Server) warp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (server Server) linkCommand(w http.ResponseWriter, r *http.Request) {
+	if !warpOriginAllowed(r) {
+		writeJSON(w, http.StatusForbidden, map[string]any{"error": "Not found"})
+		return
+	}
+	request, ok := readWarpRequest(w, r)
+	if !ok {
+		return
+	}
+	commands, err := warpCommands(request.code, request.id)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"command": strings.Join(commands, "\n")})
 }

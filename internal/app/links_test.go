@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 )
 
@@ -13,22 +14,28 @@ func TestLinkSettingsDefaultAndSave(t *testing.T) {
 	if got := LoadLinks(); !got.ShiftClick || got.Code != "" {
 		t.Fatalf("%#v", got)
 	}
-	saved, err := SaveLinks(false, "ssh root@host.example\r\n")
+	saved, err := SaveLinks("ssh root@host.example\r\n")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if saved.ShiftClick || saved.Code != "ssh root@host.example" {
+	if !saved.ShiftClick || saved.Code != "ssh root@host.example" {
 		t.Fatalf("%#v", saved)
 	}
-	if got := LoadLinks(); got.ShiftClick || got.Code != saved.Code {
+	if got := LoadLinks(); !got.ShiftClick || got.Code != saved.Code {
 		t.Fatalf("%#v", got)
 	}
-	if _, err := SaveLinks(true, string(bytes.Repeat([]byte("x"), maxLinkCode+1))); err == nil {
+	if err := os.WriteFile(linksPath(), []byte("{\"shiftClick\":false,\"code\":\"ssh root@host.example\"}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := LoadLinks(); !got.ShiftClick || got.Code != "ssh root@host.example" {
+		t.Fatalf("%#v", got)
+	}
+	if _, err := SaveLinks(string(bytes.Repeat([]byte("x"), maxLinkCode+1))); err == nil {
 		t.Fatal("length")
 	}
 	server := httptest.NewServer(Server{Version: "1.4", Port: 18090}.Handler())
 	defer server.Close()
-	response, err := http.Post(server.URL+"/api/links", "application/json", bytes.NewReader([]byte(`{"shiftClick":true,"code":"pwd"}`)))
+	response, err := http.Post(server.URL+"/api/links", "application/json", bytes.NewReader([]byte(`{"shiftClick":false,"code":"pwd"}`)))
 	if err != nil {
 		t.Fatal(err)
 	}
