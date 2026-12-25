@@ -135,8 +135,9 @@ func sessionKnown(id string) bool {
 }
 
 type warpRequest struct {
-	id   string
-	code string
+	id    string
+	code  string
+	pause float64
 }
 
 func readWarpRequest(w http.ResponseWriter, r *http.Request) (warpRequest, bool) {
@@ -150,10 +151,11 @@ func readWarpRequest(w http.ResponseWriter, r *http.Request) (warpRequest, bool)
 		return warpRequest{}, false
 	}
 	var payload struct {
-		ID   string `json:"id"`
-		User string `json:"user"`
-		Host string `json:"host"`
-		Code string `json:"code"`
+		ID    string   `json:"id"`
+		User  string   `json:"user"`
+		Host  string   `json:"host"`
+		Code  string   `json:"code"`
+		Pause *float64 `json:"pause"`
 	}
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384))
 	if err := decoder.Decode(&payload); err != nil || !idRE.MatchString(payload.ID) {
@@ -170,10 +172,18 @@ func readWarpRequest(w http.ResponseWriter, r *http.Request) (warpRequest, bool)
 		return warpRequest{}, false
 	}
 	code := payload.Code
+	pause := payload.Pause
 	if local {
-		code = LoadLinks().Code
+		settings := LoadLinks()
+		code = settings.Code
+		pause = &settings.Pause
 	}
-	return warpRequest{id: payload.ID, code: code}, true
+	seconds, err := normalizeWarpPause(pause)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
+		return warpRequest{}, false
+	}
+	return warpRequest{id: payload.ID, code: code, pause: seconds}, true
 }
 
 func (server Server) warp(w http.ResponseWriter, r *http.Request) {
@@ -189,7 +199,7 @@ func (server Server) warp(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	commands, err := warpCommands(request.code, request.id)
+	commands, err := warpCommands(request.code, request.id, request.pause)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
 		return
@@ -210,7 +220,7 @@ func (server Server) linkCommand(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	commands, err := warpCommands(request.code, request.id)
+	commands, err := warpCommands(request.code, request.id, request.pause)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
 		return

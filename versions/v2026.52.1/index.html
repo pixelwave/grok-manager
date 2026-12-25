@@ -1,0 +1,3179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grok Manager</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c0c0e'/%3E%3Cg transform='translate(4 4)' fill='%23ff4fa3'%3E%3Cpath d='M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815'/%3E%3C/g%3E%3C/svg%3E" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0c0c0e;
+        --panel: #16161a;
+        --panel-2: #1c1c22;
+        --line: #2c2c32;
+        --fg: #f4f4f5;
+        --muted: #9b9ba4;
+        --accent: #ff4fa3;
+        --accent-dim: rgba(255, 79, 163, 0.14);
+        --danger: #ff6b8a;
+        --ok: #b6f2c8;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; }
+      body {
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        background:
+          radial-gradient(900px 420px at 8% -10%, rgba(255, 79, 163, 0.16), transparent 55%),
+          var(--bg);
+        color: var(--fg);
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap {
+        width: min(980px, calc(100% - 2.5rem));
+        margin: 0 auto;
+        padding: 3.2rem 0 5rem;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1.5rem;
+        margin-bottom: 1.75rem;
+      }
+      .brand { display: flex; align-items: center; gap: 0.55rem; }
+      .logo {
+        display: inline-flex;
+        width: 1.45rem;
+        height: 1.45rem;
+        color: var(--accent);
+        flex: none;
+      }
+      .logo svg { width: 100%; height: 100%; display: block; }
+      .brand h1 {
+        font-size: clamp(1.8rem, 3vw, 2.4rem);
+        font-weight: 560;
+        letter-spacing: -0.03em;
+        margin: 0;
+      }
+      .brand .grok { color: var(--accent); }
+      .mark {
+        font-size: 0.72rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 0.2rem 0.5rem 0.15rem;
+      }
+      .mark span {
+        display: inline-block;
+        transform: translate(1px, -1px);
+      }
+      .version {
+        font-size: 0.72rem;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        text-decoration: none;
+        transition: color 220ms ease;
+      }
+      a.version:hover,
+      a.version:focus-visible {
+        color: #fff;
+      }
+      .lede {
+        margin: 0.45rem 0 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+      .lede .machine { color: var(--accent); }
+      .machine-row {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 0.15rem 0.75rem;
+        margin: 0.45rem 0 0;
+      }
+      #extra-machines { display: contents; }
+      .extra-machine {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.15rem;
+      }
+      .extra-machine a { color: var(--accent); text-decoration: none; }
+      .extra-machine a:hover, .extra-machine a:focus-visible { text-decoration: underline; }
+      button.machine-remove {
+        border: 0;
+        background: none;
+        padding: 0 0.1rem;
+        color: rgba(255, 255, 255, 0.5);
+        font: inherit;
+        font-size: 0.95rem;
+        line-height: 1;
+        cursor: pointer;
+      }
+      button.machine-remove:hover, button.machine-remove:focus-visible { color: #fff; }
+      button.add-machines {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 45px;
+        height: 20px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        line-height: 0;
+        cursor: pointer;
+        transform: translateY(1px);
+      }
+      button.add-machines svg { display: block; width: 45px; height: 20px; }
+      button.add-machines:hover g, button.add-machines:focus-visible g { opacity: 1; }
+      button.quota-refresh {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 20px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        line-height: 0;
+        cursor: pointer;
+        flex: none;
+        transform: translateY(1px);
+      }
+      button.quota-refresh svg { display: block; width: 28px; height: 20px; }
+      button.quota-refresh:hover g, button.quota-refresh:focus-visible g { opacity: 1; }
+      button.quota-refresh:disabled { cursor: wait; }
+      button.quota-refresh.busy .quota-cw { animation: quota-spin 0.8s linear infinite; }
+      @keyframes quota-spin { to { transform: rotate(360deg); } }
+      .update-line {
+        margin: 0.55rem 0 0;
+        font-size: 0.85rem;
+        color: var(--accent);
+      }
+      .quota {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        margin: 0.55rem 0 0;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+      .quota-track {
+        width: 7.5rem;
+        height: 0.35rem;
+        border-radius: 999px;
+        background: var(--panel-2);
+        overflow: hidden;
+      }
+      .quota-fill {
+        display: block;
+        height: 100%;
+        width: 0;
+        border-radius: inherit;
+        background: var(--accent);
+        transition: width 220ms ease;
+      }
+      .quota.high .quota-fill { background: var(--danger); }
+      .quota-pct {
+        color: var(--fg);
+        font-variant-numeric: tabular-nums;
+      }
+      button.update-now {
+        margin-left: 0.55rem;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        text-decoration: underline;
+      }
+      .tools { display: flex; flex-direction: column; align-items: flex-end; gap: 0.55rem; }
+      .search-line { display: flex; align-items: center; gap: 0.4rem; }
+      button.tool {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.35rem;
+        height: 2.35rem;
+        padding: 0;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--fg);
+        cursor: pointer;
+      }
+      button.tool svg { width: 1.05rem; height: 1.05rem; }
+      button.tool:hover, button.tool:focus-visible { border-color: var(--accent); color: var(--accent); }
+      button.tool:disabled { opacity: 0.45; cursor: not-allowed; }
+      .count { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+      input[type="search"] {
+        width: min(280px, 70vw);
+        background: var(--panel);
+        color: var(--fg);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 0.62rem 0.95rem;
+        font: inherit;
+        font-size: 0.92rem;
+        outline: none;
+      }
+      input[type="search"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+      .error {
+        background: rgba(255, 107, 138, 0.1);
+        color: var(--danger);
+        border: 1px solid rgba(255, 107, 138, 0.35);
+        border-radius: 12px;
+        padding: 0.75rem 0.9rem;
+        margin: 0 0 1rem;
+      }
+      .empty { color: var(--muted); padding: 2rem 0; }
+      section { margin: 0 0 1.35rem; }
+      .section-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        padding: 0 0.15rem 0.45rem;
+      }
+      .section-head h2 {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        margin: 0;
+        min-width: 0;
+        font-size: 1.02rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      button.fold {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.28rem;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      button.fold svg {
+        width: 1rem;
+        height: 1rem;
+        color: var(--muted);
+        flex: none;
+      }
+      button.fold:hover svg, button.fold:focus-visible svg { color: var(--fg); }
+      button.fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+      button.fold.icon-only {
+        width: 1.15rem;
+        height: 1.15rem;
+        justify-content: center;
+        gap: 0;
+        border-radius: 4px;
+      }
+      button.fold.icon-only:hover,
+      button.fold.icon-only:focus-visible { background: rgba(255, 255, 255, 0.05); }
+      ul.rows[hidden] { display: none; }
+      div.archive { margin: 0.75rem 0 0 1.2rem; }
+      div.archive[hidden] { display: none; }
+      div.archive .section-head { padding-bottom: 0.35rem; }
+      button.path {
+        display: block;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        font-size: 0.75rem;
+        text-align: left;
+        cursor: pointer;
+      }
+      button.path:hover, button.path:focus-visible { color: var(--fg); }
+      button.folder-name {
+        position: relative;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        text-align: left;
+        cursor: pointer;
+        min-width: 0;
+      }
+      button.folder-name .btn-label {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      button.folder-name:hover,
+      button.folder-name:focus-visible {
+        text-decoration: underline;
+        text-underline-offset: 0.18em;
+      }
+      button.folder-name:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+        border-radius: 4px;
+      }
+      .n {
+        color: var(--muted);
+        font-size: 0.8rem;
+        font-variant-numeric: tabular-nums;
+      }
+      ul.rows {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        overflow: visible;
+      }
+      li.row {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        height: 50px;
+        min-width: 0;
+        padding: 0 0.75rem;
+        border-top: 1px solid var(--line);
+      }
+      li.row.is-editing { height: auto; min-height: 50px; padding-top: 0.35rem; padding-bottom: 0.35rem; }
+      ul.rows > li.row:first-child { border-radius: 15px 15px 0 0; }
+      ul.rows > li.row:last-child { border-radius: 0 0 15px 15px; }
+      ul.rows > li.row:only-child { border-radius: 15px; }
+      .check {
+        width: 1.05rem;
+        height: 1.05rem;
+        margin: 0;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+      .check:disabled { cursor: not-allowed; }
+      .head-main { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+      .head-actions { display: flex; align-items: center; gap: 0.55rem; }
+      button.lock, button.pin, button.archive {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        padding: 0;
+        cursor: pointer;
+        background: transparent;
+        color: var(--fg);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+      }
+      button.lock svg, button.pin svg, button.archive svg { width: 1rem; height: 1rem; }
+      button.lock[aria-pressed="true"], button.pin[aria-pressed="true"], button.archive[aria-pressed="true"] {
+        color: var(--accent);
+        border-color: rgba(255, 79, 163, 0.7);
+      }
+      button.lock:disabled, button.pin:disabled { opacity: 0.45; cursor: wait; }
+      button.archive:disabled { opacity: 0.45; cursor: not-allowed; }
+      button.drag {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.15rem;
+        height: 2rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        cursor: grab;
+        touch-action: none;
+      }
+      button.drag svg { width: 1rem; height: 1rem; }
+      button.drag:hover, button.drag:focus-visible { color: var(--fg); }
+      button.drag:active, li.row.dragging button.drag { cursor: grabbing; }
+      section.pinned { margin-bottom: 1.15rem; }
+      section.pinned .pin-card {
+        position: relative;
+        isolation: isolate;
+        background: var(--panel);
+        border: 1px solid rgba(255, 79, 163, 0.55);
+        border-radius: 16px;
+        overflow: visible;
+      }
+      section.pinned .pin-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(180deg, rgba(255, 79, 163, 0.09), transparent 42%);
+        pointer-events: none;
+        z-index: 0;
+      }
+      section.pinned .slips {
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        padding: 0.7rem;
+        position: relative;
+        z-index: 1;
+      }
+      section.pinned button.slip-name {
+        position: relative;
+        display: flex;
+        align-items: baseline;
+        align-self: flex-start;
+        gap: 0.45rem;
+        margin: 0 0.2rem 0.35rem calc(0.2rem + 6px);
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--accent);
+        font: inherit;
+        font-size: 0.75rem;
+        text-align: left;
+        cursor: pointer;
+      }
+      section.pinned button.slip-name strong { font-weight: 560; }
+      section.pinned button.slip-name:hover,
+      section.pinned button.slip-name:focus-visible {
+        text-decoration: underline;
+        text-underline-offset: 0.18em;
+      }
+      section.pinned button.slip-name:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+        border-radius: 4px;
+      }
+      #list > section.folder {
+        position: relative;
+        margin: 0 0 14px;
+        border: 1px solid transparent;
+        border-radius: 16px;
+        background: #0c0d0f;
+        overflow: visible;
+        scroll-margin-top: 1.25rem;
+      }
+      #list > section.folder::after {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: inherit;
+        pointer-events: none;
+        z-index: 4;
+      }
+      #list > section.folder.has-live::after { border-color: rgba(255, 79, 163, 0.35); }
+      #list > section.folder > .section-head {
+        min-height: 48px;
+        padding: 0 12px 0 18px;
+        gap: 10px;
+        border-radius: 15px 15px 0 0;
+      }
+      #list > section.folder:not(.is-open) > .section-head { border-radius: 15px; }
+      #list > section.folder.is-open > .section-head { border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+      #list > section.folder > .section-head:hover { background: rgba(255, 255, 255, 0.045); }
+      #list > section.folder > .section-head .head-main { gap: 10px; }
+      #list > section.folder > .section-head h2 {
+        gap: 0;
+        font-size: 14px;
+        font-weight: 510;
+        letter-spacing: -0.03em;
+      }
+      #list > section.folder > .section-head button.fold.icon-only {
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+      }
+      #list > section.folder > .section-head button.fold.icon-only:hover,
+      #list > section.folder > .section-head button.fold.icon-only:focus-visible { background: transparent; }
+      #list > section.folder > .section-head button.fold.icon-only svg {
+        width: 14px;
+        height: 14px;
+        transition: transform 280ms ease;
+      }
+      #list > section.folder.is-open > .section-head button.fold.icon-only svg { transform: rotate(90deg); }
+      #list > section.folder .folder-glyph {
+        display: inline-flex;
+        flex: none;
+        color: var(--muted);
+      }
+      #list > section.folder .folder-glyph svg { width: 16px; height: 16px; display: block; }
+      #list > section.folder button.folder-name {
+        font-size: 14px;
+        font-weight: 510;
+        letter-spacing: -0.03em;
+      }
+      #list > section.folder button.folder-name:hover,
+      #list > section.folder button.folder-name:focus-visible { text-decoration: none; }
+      #list > section.folder > .section-head .n {
+        margin-left: 8px;
+        flex: none;
+        position: relative;
+        top: 2px;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 450;
+        letter-spacing: 0.04em;
+      }
+      #list > section.folder ul.rows {
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+      }
+      #list > section.folder > ul.rows > li.row { padding-left: 44px; padding-right: 18px; }
+      #list > section.folder li.row {
+        background: #131416;
+        border-top-color: rgba(255, 255, 255, 0.06);
+      }
+      #list > section.folder li.row:hover,
+      #list > section.folder li.row:focus-within,
+      #list > section.folder li.row:has(.pop:not([hidden])) { background: #1a1b1d; }
+      #list > section.folder ul.rows > li.row:first-child,
+      #list > section.folder ul.rows > li.row:only-child { border-radius: 0; }
+      #list > section.folder > ul.rows > li.row:last-child { border-radius: 0; }
+      #list > section.folder > ul.rows:last-child > li.row:last-child,
+      #list > section.folder > .archive:last-child > ul.rows > li.row:last-child { border-radius: 0 0 15px 15px; }
+      #list > section.folder > .archive {
+        margin: 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        opacity: 0.5;
+      }
+      #list > section.folder > .archive .section-head {
+        min-height: 34px;
+        padding: 0 14px 0 44px;
+        border-radius: 0;
+        font-size: 12px;
+      }
+      #list > section.folder > .archive .section-head h2 { font-size: 12px; font-weight: 510; }
+      #list > section.folder > .archive .n { font-size: 11px; }
+      #list > section.folder > .archive .section-head:hover { background: rgba(255, 255, 255, 0.045); }
+      #list > section.folder > .archive:has(> ul.rows:not([hidden])) > .section-head {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      #list > section.folder > .archive:last-child:has(> ul.rows[hidden]) > .section-head {
+        border-radius: 0 0 15px 15px;
+      }
+      #list > section.folder .archive li.row { height: 44px; padding-left: 62px; padding-right: 18px; }
+      section.pinned .slip ul.rows {
+        position: relative;
+        background: #121216;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: visible;
+      }
+      section.pinned .slip:has(li.row.is-live) ul.rows,
+      section.pinned .slip li.row.is-live { border-color: rgba(255, 79, 163, 0.35); }
+      section.pinned li.row {
+        background: #121216;
+      }
+      section.pinned .slip ul.rows > li.row:first-child { border-radius: 11px 11px 0 0; }
+      section.pinned .slip ul.rows > li.row:last-child { border-radius: 0 0 11px 11px; }
+      section.pinned .slip ul.rows > li.row:only-child { border-radius: 11px; }
+      section.pinned .slip li.row:hover { background: var(--panel-2); }
+      section.pinned.reordering li.row {
+        transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), box-shadow 160ms ease;
+      }
+      section.pinned li.drag-slot {
+        visibility: hidden;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        box-shadow: none;
+      }
+      li.row.dragging {
+        position: fixed;
+        z-index: 30;
+        margin: 0;
+        border: 0;
+        border-radius: 14px;
+        background: #1e1e24;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+        pointer-events: none;
+        transition: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        section.pinned.reordering li.row { transition: none; }
+        #list > section.folder > .section-head button.fold.icon-only svg { transition: none; }
+        .version { transition: none; }
+        .quota-fill { transition: none; }
+        button.quota-refresh.busy .quota-cw { animation: none; }
+      }
+      .separator {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0.3rem 0 1.35rem;
+        color: var(--muted);
+        font-size: 0.72rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .separator::before, .separator::after {
+        content: "";
+        height: 1px;
+        flex: 1;
+      }
+      .separator::before { background: linear-gradient(90deg, var(--accent), transparent); }
+      .separator::after { background: linear-gradient(90deg, transparent, var(--accent)); }
+      section.skills { margin-bottom: 0.85rem; }
+      li.skill {
+        display: grid;
+        grid-template-columns: minmax(7.5rem, 0.8fr) minmax(0, 1.8fr) auto;
+        gap: 0.45rem 1rem;
+        align-items: center;
+        padding: 0.85rem 1rem;
+        border-top: 1px solid var(--line);
+      }
+      li.skill:first-child { border-top: 0; }
+      li.skill:hover { background: var(--panel-2); }
+      li.skill.off { opacity: 0.55; }
+      button.skill-cmd {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--accent);
+        font: inherit;
+        font-size: 0.98rem;
+        font-weight: 560;
+        letter-spacing: -0.01em;
+        text-align: left;
+        cursor: pointer;
+      }
+      button.skill-cmd:hover, button.skill-cmd:focus-visible { color: #fff; }
+      .skill-desc { color: var(--muted); font-size: 0.88rem; line-height: 1.35; }
+      .skill-actions { display: flex; justify-content: flex-end; gap: 0.4rem; }
+      button.skill-off, button.skill-delete {
+        font: inherit;
+        font-size: 0.78rem;
+        border-radius: 999px;
+        padding: 0.32rem 0.65rem;
+        background: transparent;
+        color: var(--fg);
+        border: 1px solid var(--line);
+        cursor: pointer;
+      }
+      button.skill-off[aria-pressed="true"] { color: var(--accent); border-color: rgba(255, 79, 163, 0.7); }
+      button.skill-off:disabled, button.skill-delete:disabled { opacity: 0.45; cursor: wait; }
+      button.skill-delete:hover, button.skill-delete:focus-visible { border-color: var(--danger); color: var(--danger); }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        margin-left: 0.4rem;
+        color: var(--accent);
+        vertical-align: -0.15em;
+      }
+      .pill svg { width: 0.95rem; height: 0.95rem; }
+      .selection {
+        position: fixed;
+        left: 50%;
+        bottom: 1.25rem;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        width: min(520px, calc(100% - 1.5rem));
+        padding: 0.7rem 0.8rem 0.7rem 1rem;
+        background: #121216;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        box-shadow: 0 16px 50px rgba(0, 0, 0, 0.45);
+      }
+      .selection[hidden] { display: none; }
+      .selection .picked {
+        flex: 1;
+        font-size: 0.9rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .dialog ul.names {
+        list-style: none;
+        margin: 0.8rem 0 0;
+        padding: 0;
+        max-height: 220px;
+        overflow: auto;
+        border-top: 1px solid var(--line);
+      }
+      .dialog ul.names li {
+        padding: 0.45rem 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 0.92rem;
+      }
+      .dialog ul.names .sid {
+        display: block;
+        margin-top: 0.15rem;
+        color: var(--muted);
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        font-size: 0.72rem;
+      }
+      li.row:first-child { border-top: 0; }
+      li.row:hover, li.row:focus-within, li.row:has(.pop:not([hidden])) { z-index: 8; background: var(--panel-2); }
+      li.row.is-live,
+      section.pinned .slip li.row.is-live {
+        position: relative;
+        z-index: 1;
+        background: var(--panel);
+      }
+      section.pinned .slip li.row.is-live { background: #121216; }
+      li.row.is-live:hover,
+      li.row.is-live:focus-within,
+      li.row.is-live:has(.pop:not([hidden])),
+      section.pinned .slip li.row.is-live:hover,
+      section.pinned .slip li.row.is-live:focus-within,
+      section.pinned .slip li.row.is-live:has(.pop:not([hidden])) {
+        z-index: 8;
+        background: var(--panel-2);
+      }
+      section.pinned .slip li.row.is-live:hover,
+      section.pinned .slip li.row.is-live:focus-within,
+      section.pinned .slip li.row.is-live:has(.pop:not([hidden])) { background: var(--panel-2); }
+      li.row.is-live > * { position: relative; z-index: 1; }
+      li.row.is-live::before,
+      section.pinned .slip li.row.is-live::before {
+        content: "";
+        position: absolute;
+        z-index: 0;
+        inset: -1px;
+        pointer-events: none;
+        border-radius: inherit;
+        background: linear-gradient(90deg, rgba(255, 79, 163, 0.14), rgba(255, 79, 163, 0.04) 58%, transparent);
+      }
+      section.pinned .slip ul.rows > li.row.is-live:only-child::before { border-radius: 12px; }
+      section.pinned .slip ul.rows > li.row.is-live:first-child:not(:only-child)::before { border-radius: 12px 12px 0 0; }
+      section.pinned .slip ul.rows > li.row.is-live:last-child:not(:only-child)::before { border-radius: 0 0 12px 12px; }
+      li.row.is-live button.id {
+        color: var(--accent);
+        border-color: rgba(255, 79, 163, 0.45);
+        background: rgba(255, 79, 163, 0.08);
+      }
+      li.row.is-live button.id:hover,
+      li.row.is-live button.id:focus-visible {
+        color: var(--accent);
+        border-color: rgba(255, 79, 163, 0.75);
+      }
+      #list > section.folder li.row.is-live { background: #131416; }
+      #list > section.folder li.row.is-live:hover,
+      #list > section.folder li.row.is-live:focus-within,
+      #list > section.folder li.row.is-live:has(.pop:not([hidden])) { background: #1a1b1d; }
+      li.row .main {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        min-width: 0;
+        flex: 1;
+      }
+      li.row .mark {
+        display: inline-flex;
+        align-items: center;
+        flex: none;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: var(--accent);
+        font-size: inherit;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      li.row .mark svg { width: 0.85rem; height: 0.85rem; display: block; }
+      li.row .tail {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        flex: none;
+      }
+      li.row .acts { display: inline-flex; align-items: center; gap: 0.05rem; flex: none; }
+      .title {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.92rem;
+        letter-spacing: -0.01em;
+        min-width: 0;
+        flex: 0 1 auto;
+      }
+      .title-name {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.15rem;
+        min-width: 0;
+        max-width: 100%;
+      }
+      .title-name.editing { flex: 1; }
+      .title-text {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      button.rename, button.title-ok, button.title-x {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 1.35rem;
+        height: 1.35rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      button.rename svg, button.title-ok svg, button.title-x svg { width: 0.95rem; height: 0.95rem; }
+      button.rename { opacity: 0; width: 0; overflow: hidden; }
+      li.row:hover button.rename,
+      li.row:focus-within button.rename,
+      button.rename:focus-visible { opacity: 1; width: 1.35rem; color: var(--fg); }
+      button.title-ok:hover, button.title-ok:focus-visible { color: var(--ok); }
+      button.title-x:hover, button.title-x:focus-visible { color: var(--danger); }
+      input.title-input {
+        flex: 1;
+        min-width: 0;
+        width: 12rem;
+        font: inherit;
+        font-size: 0.98rem;
+        letter-spacing: -0.01em;
+        color: var(--fg);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 0.12rem 0.45rem;
+      }
+      @media (hover: none) {
+        button.rename { opacity: 0.75; width: 1.35rem; }
+      }
+      .meta {
+        display: flex;
+        gap: 0.7rem;
+        align-items: center;
+        margin-top: 0.22rem;
+        min-width: 0;
+      }
+      button.id {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        flex: none;
+        height: 1.35rem;
+        padding: 0 0.45rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #101014;
+        color: var(--muted);
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        font-size: 0.72rem;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      button.id:hover, button.id:focus-visible { color: var(--fg); border-color: #4a4a54; }
+      .model {
+        display: inline;
+        margin-left: 4px;
+        color: var(--muted);
+        opacity: 0.4;
+        font-size: 0.78rem;
+        white-space: nowrap;
+      }
+      .when, .live {
+        min-width: 4.6rem;
+        font-size: 0.75rem;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        white-space: nowrap;
+      }
+      .when.live, .live { color: var(--accent); }
+      button.danger, button.ghost {
+        font: inherit;
+        font-size: 0.82rem;
+        border-radius: 999px;
+        padding: 0.38rem 0.75rem;
+        cursor: pointer;
+      }
+      button.danger {
+        color: var(--fg);
+        background: transparent;
+        border: 1px solid var(--line);
+      }
+      button.danger:hover { border-color: var(--danger); color: var(--danger); }
+      button.move {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        padding: 0;
+        cursor: pointer;
+        background: transparent;
+        color: var(--fg);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+      }
+      button.move svg { width: 1rem; height: 1rem; }
+      button.danger:disabled, button.ghost:disabled, button.move:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      li.row button.bare {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.8rem;
+        height: 1.8rem;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      li.row button.bare svg { width: 0.9rem; height: 0.9rem; }
+      li.row button.bare[aria-pressed="true"] { color: var(--accent); border-color: transparent; }
+      li.row button.bare:hover:not(.is-off),
+      li.row button.bare:focus-visible:not(.is-off) {
+        color: var(--fg);
+        background: rgba(255, 255, 255, 0.05);
+        border-color: transparent;
+      }
+      li.row button.bare.danger:hover:not(.is-off),
+      li.row button.bare.danger:focus-visible:not(.is-off) {
+        color: var(--danger);
+        background: rgba(255, 107, 138, 0.1);
+        border-color: transparent;
+      }
+      li.row button.bare.is-off { cursor: not-allowed; }
+      li.row button.bare.is-off svg { opacity: 0.4; }
+      li.row button.bare.is-off:hover,
+      li.row button.bare.is-off:focus-visible {
+        color: var(--muted);
+        background: transparent;
+        border-color: transparent;
+      }
+      li.row button.more {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.7rem;
+        height: 1.7rem;
+        margin-left: 0.2rem;
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--fg);
+        cursor: pointer;
+      }
+      li.row button.more svg { width: 0.9rem; height: 0.9rem; }
+      li.row button.more:hover, li.row button.more:focus-visible { border-color: #4a4a54; }
+      .tip {
+        position: absolute;
+        left: 50%;
+        bottom: calc(100% + 7px);
+        z-index: 7;
+        transform: translateX(-50%) translateY(3px);
+        opacity: 0;
+        pointer-events: none;
+        padding: 0.28rem 0.5rem;
+        border-radius: 7px;
+        background: #f4f4f5;
+        color: #18181b;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        font-size: 0.72rem;
+        font-weight: 500;
+        letter-spacing: 0;
+        white-space: nowrap;
+        transition: opacity 140ms ease, transform 140ms ease;
+      }
+      .tip::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        transform: translateX(-50%);
+        border: 4px solid transparent;
+        border-top-color: #f4f4f5;
+      }
+      li.row button:hover .tip,
+      li.row button:focus-visible .tip,
+      button.folder-name:hover .tip,
+      button.folder-name:focus-visible .tip,
+      button.slip-name:hover .tip,
+      button.slip-name:focus-visible .tip {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+        transition-delay: 70ms;
+      }
+      li.row button.more[aria-expanded="true"] .tip { opacity: 0; }
+      li.row .pop {
+        position: absolute;
+        right: 0.55rem;
+        top: calc(100% - 4px);
+        z-index: 6;
+        min-width: 10.5rem;
+        padding: 0.28rem;
+        background: #1c1c22;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      }
+      li.row .pop[hidden] { display: none; }
+      li.row .pop.is-flipped { top: auto; bottom: calc(100% - 2px); }
+      li.row .pop button {
+        position: relative;
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 0.5rem;
+        border: 0;
+        background: none;
+        color: var(--fg);
+        font: inherit;
+        font-size: 0.82rem;
+        text-align: left;
+        padding: 0.4rem 0.5rem;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      li.row .pop button .mi { display: inline-flex; color: var(--muted); }
+      li.row .pop button .mi svg { width: 0.9rem; height: 0.9rem; }
+      li.row .pop button .why {
+        margin-left: auto;
+        padding-left: 0.8rem;
+        color: var(--muted);
+        font-size: 0.72rem;
+      }
+      li.row .pop .menu-note {
+        margin: 0.2rem 0.35rem 0.15rem;
+        padding-top: 0.35rem;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.72rem;
+      }
+      li.row .pop button:hover:not(.is-off),
+      li.row .pop button:focus-visible:not(.is-off) { background: #26262e; outline: none; }
+      li.row .pop button.is-off { color: #6a6a74; cursor: not-allowed; }
+      li.row .pop button.is-off .mi { opacity: 0.55; }
+      li.row .pop button.is-off:hover,
+      li.row .pop button.is-off:focus-visible { background: transparent; }
+      .move-field {
+        display: block;
+        margin-top: 0.85rem;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+      .move-field select, .move-field input {
+        display: block;
+        width: 100%;
+        margin-top: 0.35rem;
+        background: #0c0c0e;
+        color: var(--fg);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 0.55rem 0.7rem;
+        font: inherit;
+        font-size: 0.92rem;
+      }
+      .dialog .field-error { color: var(--danger); font-size: 0.85rem; }
+      .dialog.settings { width: min(520px, 100%); }
+      .settings-section { margin: 0.9rem 0 0.2rem; color: var(--fg); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      ul.shortcuts {
+        list-style: none;
+        margin: 0.95rem 0 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+      }
+      ul.shortcuts li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+      ul.shortcuts .keys {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.28rem;
+        flex: none;
+      }
+      ul.shortcuts kbd {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.4rem;
+        height: 1.4rem;
+        padding: 0 0.4rem;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: linear-gradient(180deg, #22222a, #121216);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 0 rgba(0, 0, 0, 0.35);
+        color: var(--fg);
+        font-family: inherit;
+        font-size: 0.72rem;
+        font-weight: 560;
+        line-height: 1;
+      }
+      textarea.code {
+        display: block;
+        width: 100%;
+        min-height: 7.5rem;
+        margin-top: 0.35rem;
+        resize: vertical;
+        background: #0c0c0e;
+        color: var(--fg);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 0.55rem 0.7rem;
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        font-size: 0.82rem;
+        line-height: 1.45;
+      }
+      textarea.code:focus { outline: none; border-color: var(--accent); }
+      textarea.code::placeholder { color: #6e6e78; }
+      .setting-note { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
+      .pause-row { display: flex; align-items: center; gap: 0.55rem; margin-top: 0.35rem; }
+      input.link-pause { width: 6.5rem; margin-top: 0; }
+      .pause-unit { color: var(--muted); font-size: 0.82rem; }
+      .dialog-back {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.62);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.2rem;
+      }
+      .dialog-back[hidden] { display: none; }
+      .dialog {
+        width: min(460px, 100%);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 1.25rem 1.25rem 1.1rem;
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+      }
+      .dialog h3 { margin: 0 0 0.4rem; font-size: 1.15rem; letter-spacing: -0.02em; }
+      .dialog p { margin: 0.35rem 0; color: var(--muted); line-height: 1.45; }
+      .dialog .who { color: var(--fg); }
+      .dialog code {
+        display: block;
+        margin-top: 0.7rem;
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        font-size: 0.78rem;
+        color: var(--accent);
+        word-break: break-all;
+      }
+      .actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.1rem; }
+      button.ghost {
+        background: transparent;
+        color: var(--fg);
+        border: 1px solid var(--line);
+      }
+      button.confirm {
+        font: inherit;
+        font-size: 0.85rem;
+        color: #1a0a12;
+        background: var(--accent);
+        border: 0;
+        border-radius: 999px;
+        padding: 0.48rem 0.9rem;
+        cursor: pointer;
+      }
+      button.confirm:disabled { opacity: 0.6; cursor: wait; }
+      @media (max-width: 720px) {
+        header { flex-direction: column; align-items: stretch; }
+        .tools { align-items: stretch; }
+        .search-line { width: 100%; }
+        input[type="search"] { width: 100%; }
+        li.skill { grid-template-columns: 1fr; }
+        li.row .model { display: inline; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div>
+          <div class="brand">
+            <span class="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815"/></svg></span>
+            <h1><span class="grok">Grok</span> Manager</h1>
+            <span class="mark"><span>Build</span></span>
+            <a class="version" href="https://github.com/pixelwave/grok-manager">2026.52.1</a>
+          </div>
+          <p class="lede">Sessions on this machine: <span class="machine">localhost</span></p>
+          <p class="quota" id="quota" hidden>
+            <button class="quota-refresh" id="quota-refresh" type="button" aria-label="Refresh weekly usage and check for updates"><svg width="28" height="20" viewBox="0 0 28 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g opacity="0.3"><path d="M18 18.5V20H10V18.5H18ZM26.5 10C26.5 5.30558 22.6944 1.5 18 1.5H10C5.30558 1.5 1.5 5.30558 1.5 10C1.5 14.6944 5.30558 18.5 10 18.5V20L9.48535 19.9873C4.20167 19.7195 0 15.3502 0 10C0 4.47715 4.47715 0 10 0H18C23.5228 0 28 4.47715 28 10C28 15.3502 23.7983 19.7195 18.5146 19.9873L18 20V18.5C22.6944 18.5 26.5 14.6944 26.5 10Z" fill="white"/><g transform="translate(14 10)"><g class="quota-cw"><g transform="translate(-6 -6) scale(0.5)" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></g></g></g></g></svg></button>
+            <span class="quota-label">Week</span>
+            <span class="quota-track" aria-hidden="true"><span class="quota-fill" id="quota-fill"></span></span>
+            <span class="quota-pct" id="quota-pct"></span>
+            <span class="quota-until" id="quota-until"></span>
+            <span class="quota-note" id="quota-note" hidden></span>
+          </p>
+          <div class="machine-row">
+            <button class="add-machines" id="add-machines" type="button" aria-label="Add machine"><svg width="45" height="20" viewBox="0 0 45 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g opacity="0.3"><path d="M35 18.5V20H10V18.5H35ZM43.5 10C43.5 5.30558 39.6944 1.5 35 1.5H10C5.30558 1.5 1.5 5.30558 1.5 10C1.5 14.6944 5.30558 18.5 10 18.5V20L9.48535 19.9873C4.20167 19.7195 0 15.3502 0 10C0 4.47715 4.47715 4.02661e-08 10 0H35C40.5228 0 45 4.47715 45 10C45 15.3502 40.7983 19.7195 35.5146 19.9873L35 20V18.5C39.6944 18.5 43.5 14.6944 43.5 10Z" fill="white"/><path d="M31.1971 14H28.2397V5.27271H31.2568C32.1233 5.27271 32.8676 5.44742 33.4897 5.79685C34.1147 6.14344 34.5949 6.64202 34.9301 7.29259C35.2653 7.94316 35.4329 8.72157 35.4329 9.62782C35.4329 10.5369 35.2639 11.3182 34.9258 11.9716C34.5906 12.625 34.1062 13.1264 33.4727 13.4758C32.842 13.8253 32.0835 14 31.1971 14ZM29.8207 12.6321H31.1204C31.7284 12.6321 32.2355 12.5213 32.6417 12.2997C33.048 12.0753 33.3534 11.7415 33.5579 11.2983C33.7625 10.8523 33.8647 10.2954 33.8647 9.62782C33.8647 8.96021 33.7625 8.40623 33.5579 7.96589C33.3534 7.52271 33.0508 7.19174 32.6503 6.97299C32.2525 6.7514 31.7582 6.6406 31.1673 6.6406H29.8207V12.6321Z" fill="white"/><path d="M22.5018 14H19.5444V5.27271H22.5615C23.428 5.27271 24.1723 5.44742 24.7944 5.79685C25.4194 6.14344 25.8995 6.64202 26.2348 7.29259C26.57 7.94316 26.7376 8.72157 26.7376 9.62782C26.7376 10.5369 26.5686 11.3182 26.2305 11.9716C25.8953 12.625 25.4109 13.1264 24.7774 13.4758C24.1467 13.8253 23.3882 14 22.5018 14ZM21.1254 12.6321H22.4251C23.0331 12.6321 23.5402 12.5213 23.9464 12.2997C24.3527 12.0753 24.6581 11.7415 24.8626 11.2983C25.0672 10.8523 25.1694 10.2954 25.1694 9.62782C25.1694 8.96021 25.0672 8.40623 24.8626 7.96589C24.6581 7.52271 24.3555 7.19174 23.9549 6.97299C23.5572 6.7514 23.0629 6.6406 22.472 6.6406H21.1254V12.6321Z" fill="white"/><path d="M11.9814 14H10.2939L13.3664 5.27271H15.3181L18.3948 14H16.7073L14.3763 7.06248H14.3082L11.9814 14ZM12.0368 10.5781H16.6391V11.848H12.0368V10.5781Z" fill="white"/></g></svg></button>
+            <span id="extra-machines"></span>
+          </div>
+          <p class="update-line" id="update-line" hidden>Update available <button class="update-now" id="update-now" type="button">Update</button></p>
+        </div>
+        <div class="tools">
+          <div class="count" id="count"></div>
+          <div class="search-line">
+            <input id="filter" type="search" placeholder="Filter by name or session id" autocomplete="off" />
+            <button class="tool" id="fold-all" type="button" aria-label="Collapse all"></button>
+            <button class="tool" id="open-settings" type="button" aria-label="Settings"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+        </div>
+      </header>
+      <div id="error" class="error" hidden></div>
+      <div id="list"></div>
+    </div>
+    <div class="selection" id="selection" hidden>
+      <span class="picked" id="selection-count"></span>
+      <button class="ghost" id="clear-selection" type="button">Clear</button>
+      <button class="danger" id="delete-selected" type="button">Delete selected</button>
+    </div>
+
+    <div class="dialog-back" id="dialog" hidden>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+        <h3 id="dialog-title">Delete this session?</h3>
+        <p id="dialog-copy"><span id="dialog-lead">This removes </span><span class="who" id="dialog-name"></span><span id="dialog-tail"> from disk. It cannot be resumed.</span></p>
+        <code id="dialog-id"></code>
+        <ul class="names" id="dialog-list" hidden></ul>
+        <p id="dialog-move" hidden>Choose a project folder. The conversation stays with the session.</p>
+        <label class="move-field" id="move-field" hidden>
+          Folder
+          <select id="move-target"></select>
+        </label>
+        <div class="actions">
+          <button class="ghost" id="cancel" type="button">Cancel</button>
+          <button class="confirm" id="confirm" type="button">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dialog-back" id="settings-dialog" hidden>
+      <div class="dialog settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <h3 id="settings-title">Settings</h3>
+        <div class="settings-section">Session Links</div>
+        <label class="move-field" for="link-code">Custom code
+          <textarea class="code" id="link-code" spellcheck="false" maxlength="8000" placeholder="ssh user@host"></textarea>
+        </label>
+        <label class="move-field" for="link-pause">Pause before Grok
+          <span class="pause-row">
+            <input class="link-pause" id="link-pause" type="number" min="0" max="10" step="0.1" inputmode="decimal" aria-describedby="pause-note">
+            <span class="pause-unit">seconds</span>
+          </span>
+        </label>
+        <p class="setting-note" id="pause-note">Waits before Grok asks Warp for the keyboard protocol. Use 0 to skip the wait.</p>
+        <ul class="shortcuts" aria-label="Session id clicks">
+          <li><span>Copy grok --resume</span><span class="keys"><kbd>Click</kbd></span></li>
+          <li><span>Open in Warp</span><span class="keys"><kbd>⇧</kbd><kbd>Click</kbd></span></li>
+          <li><span>Copy the Warp command</span><span class="keys"><kbd id="option-key" aria-label="Option">⌥</kbd><kbd>Click</kbd></span></li>
+        </ul>
+        <p class="field-error" id="settings-error" hidden></p>
+        <div class="actions">
+          <button class="ghost" id="settings-cancel" type="button">Cancel</button>
+          <button class="confirm" id="settings-save" type="button">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dialog-back" id="machine-dialog" hidden>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="machine-title">
+        <h3 id="machine-title">Add a machine</h3>
+        <p>The name links to that manager.</p>
+        <label class="move-field">Machine name
+          <input id="machine-name" type="text" maxlength="80" autocomplete="off" />
+        </label>
+        <label class="move-field">URL
+          <input id="machine-url" type="url" maxlength="500" placeholder="https://example:8090/" autocomplete="off" />
+        </label>
+        <p class="field-error" id="machine-error" hidden></p>
+        <div class="actions">
+          <button class="ghost" id="machine-cancel" type="button">Cancel</button>
+          <button class="confirm" id="machine-add" type="button">Add</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const listEl = document.getElementById("list");
+      const filterEl = document.getElementById("filter");
+      const countEl = document.getElementById("count");
+      const errorEl = document.getElementById("error");
+      const dialogEl = document.getElementById("dialog");
+      const dialogTitle = document.getElementById("dialog-title");
+      const dialogCopy = document.getElementById("dialog-copy");
+      const dialogLead = document.getElementById("dialog-lead");
+      const dialogName = document.getElementById("dialog-name");
+      const dialogTail = document.getElementById("dialog-tail");
+      const dialogId = document.getElementById("dialog-id");
+      const dialogList = document.getElementById("dialog-list");
+      const dialogMove = document.getElementById("dialog-move");
+      const moveField = document.getElementById("move-field");
+      const moveTarget = document.getElementById("move-target");
+      const cancelBtn = document.getElementById("cancel");
+      const confirmBtn = document.getElementById("confirm");
+      const selectionEl = document.getElementById("selection");
+      const selectionCount = document.getElementById("selection-count");
+      const clearSelectionBtn = document.getElementById("clear-selection");
+      const deleteSelectedBtn = document.getElementById("delete-selected");
+      const CHEVRONS_UP_DOWN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>';
+      const CHEVRONS_DOWN_UP_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg>';
+      const foldAllBtn = document.getElementById("fold-all");
+      const settingsDialog = document.getElementById("settings-dialog");
+      const linkCode = document.getElementById("link-code");
+      const linkPause = document.getElementById("link-pause");
+      const optionKey = document.getElementById("option-key");
+      const macPointer = /Mac|iPhone|iPad/.test(navigator.platform) || navigator.userAgent.includes("Mac");
+      if (!macPointer) {
+        optionKey.textContent = "Alt";
+        optionKey.setAttribute("aria-label", "Alt");
+      }
+      const settingsError = document.getElementById("settings-error");
+      const settingsCancel = document.getElementById("settings-cancel");
+      const settingsSave = document.getElementById("settings-save");
+      const openSettingsBtn = document.getElementById("open-settings");
+      const extraMachinesEl = document.getElementById("extra-machines");
+      const addMachinesBtn = document.getElementById("add-machines");
+      const machineDialog = document.getElementById("machine-dialog");
+      const machineNameInput = document.getElementById("machine-name");
+      const machineUrlInput = document.getElementById("machine-url");
+      const machineError = document.getElementById("machine-error");
+      const machineCancel = document.getElementById("machine-cancel");
+      const machineAdd = document.getElementById("machine-add");
+
+      let groups = [];
+      let skills = [];
+      let skillsFolded = true;
+      let pendingSkill = "";
+      let pinOrder = [];
+      let machines = [];
+      let warpHere = false;
+      let sshUser = "";
+      let linkSettings = { shiftClick: true, code: "", pause: 0.3 };
+
+      function readPause(raw) {
+        const text = String(raw == null ? "" : raw).trim();
+        if (text === "") return 0.3;
+        const value = Number(text);
+        if (!Number.isFinite(value) || value < 0 || value > 10) return null;
+        return Math.round(value * 1000) / 1000;
+      }
+      let discovered = [];
+      let pending = [];
+      let dialogMode = "delete";
+      const selected = new Set();
+      const collapsed = new Set();
+      const archiveSeen = new Set();
+
+      const FOLDER_INPUT_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1"/><path d="M2 13h10"/><path d="m9 16 3-3-3-3"/></svg>';
+      const LOCK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+      const LOCK_OPEN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>';
+      const PIN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
+      const GRIP_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>';
+      const CHEVRON_DOWN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+      const CHEVRON_RIGHT_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+      const UNIT_CHEVRON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+      const FOLDER_GLYPH_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>';
+      const SQUARE_PEN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>';
+      const CHECK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+      const X_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+      const ARCHIVE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>';
+      const TRASH_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+      const MORE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>';
+
+      function lockIcon(open) {
+        const holder = document.createElement("span");
+        holder.innerHTML = open ? LOCK_OPEN_SVG : LOCK_SVG;
+        return holder.firstElementChild;
+      }
+
+      function folderInputIcon() {
+        const holder = document.createElement("span");
+        holder.innerHTML = FOLDER_INPUT_SVG;
+        return holder.firstElementChild;
+      }
+
+      function pinIcon() {
+        const holder = document.createElement("span");
+        holder.innerHTML = PIN_SVG;
+        return holder.firstElementChild;
+      }
+
+      function archiveIcon() {
+        const holder = document.createElement("span");
+        holder.innerHTML = ARCHIVE_SVG;
+        return holder.firstElementChild;
+      }
+
+      function gripIcon() {
+        const holder = document.createElement("span");
+        holder.innerHTML = GRIP_SVG;
+        return holder.firstElementChild;
+      }
+
+      function svgIcon(markup) {
+        const holder = document.createElement("span");
+        holder.innerHTML = markup;
+        return holder.firstElementChild;
+      }
+
+      let editingId = null;
+      let editingDraft = "";
+
+      function iconButton(className, label, markup) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = className;
+        button.append(svgIcon(markup));
+        button.setAttribute("aria-label", label);
+        button.title = label;
+        return button;
+      }
+
+      function cancelRename() {
+        editingId = null;
+        editingDraft = "";
+        showError("");
+        render();
+      }
+
+      async function saveRename(id, value) {
+        const title = value.trim();
+        if (!title) {
+          showError("Enter a name");
+          return;
+        }
+        showError("");
+        let response;
+        try {
+          response = await fetch("/api/sessions/rename", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: id, title: title }),
+          });
+        } catch {
+          showError("Could not reach Grok Manager.");
+          return;
+        }
+        if (!response.ok) {
+          let message = "Could not rename that session.";
+          try {
+            const body = await response.json();
+            if (body && body.error) message = body.error;
+          } catch { /* keep default */ }
+          showError(message);
+          return;
+        }
+        editingId = null;
+        editingDraft = "";
+        await load();
+      }
+
+      function pinFolderKey(id) {
+        for (const group of groups) {
+          if (group.sessions.some((session) => session.id === id)) return group.cwd;
+        }
+        return "";
+      }
+
+      function mergeClusteredPinOrder(visible) {
+        const full = pinOrder.slice();
+        for (const id of visible) {
+          if (!full.includes(id)) full.push(id);
+        }
+        const visibleSet = new Set(visible);
+        const buckets = new Map();
+        const folderOrder = [];
+        const take = (key) => {
+          if (buckets.has(key)) return;
+          buckets.set(key, []);
+          folderOrder.push(key);
+        };
+        for (const id of visible) take(pinFolderKey(id));
+        for (const id of full) take(pinFolderKey(id));
+        const wanted = new Map(folderOrder.map((key) => [key, visible.filter((id) => pinFolderKey(id) === key)]));
+        const cursor = new Map();
+        for (const id of full) {
+          const key = pinFolderKey(id);
+          if (visibleSet.has(id)) {
+            const list = wanted.get(key);
+            const index = cursor.get(key) || 0;
+            buckets.get(key).push(list[index]);
+            cursor.set(key, index + 1);
+          } else {
+            buckets.get(key).push(id);
+          }
+        }
+        return folderOrder.flatMap((key) => buckets.get(key));
+      }
+
+      function pinRows(section) {
+        return [...section.querySelectorAll("li.row")].filter((row) => !row.classList.contains("drag-slot"));
+      }
+
+      function pinRowOrder(section) {
+        return [...section.querySelectorAll("li.row")].map((row) => row.dataset.id).join("\n");
+      }
+
+      function scrollToFolder(cwd) {
+        if (!cwd) return;
+        const section = [...listEl.querySelectorAll("section[data-cwd]")].find((item) => item.dataset.cwd === cwd);
+        if (!section) return;
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        section.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      }
+
+      function layoutSlips(slips, rows) {
+        const runs = [];
+        const byKey = new Map();
+        for (const row of rows) {
+          const key = row.dataset.cwd || row.dataset.folder || "";
+          let run = byKey.get(key);
+          if (!run) {
+            run = { folder: row.dataset.folder || "", cwd: row.dataset.cwd || "", rows: [] };
+            byKey.set(key, run);
+            runs.push(run);
+          }
+          run.rows.push(row);
+        }
+        slips.replaceChildren();
+        for (const run of runs) {
+          const slip = document.createElement("div");
+          slip.className = "slip";
+          const name = document.createElement("button");
+          name.type = "button";
+          name.className = "slip-name";
+          const label = document.createElement("strong");
+          label.textContent = run.folder;
+          name.append(label, hoverTip("Show this folder"));
+          if (run.cwd) {
+            name.setAttribute("aria-label", "Show " + (run.folder || "folder"));
+            name.addEventListener("click", () => scrollToFolder(run.cwd));
+          }
+          const list = document.createElement("ul");
+          list.className = "rows";
+          for (const row of run.rows) list.append(row);
+          slip.append(name, list);
+          slips.append(slip);
+        }
+      }
+
+      async function commitPinOrder(section) {
+        const visible = pinRows(section).map((row) => row.dataset.id);
+        const order = mergeClusteredPinOrder(visible);
+        if (order.join("\n") === pinOrder.join("\n")) return;
+        showError("");
+        let response;
+        try {
+          response = await fetch("/api/pins", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ order: order }),
+          });
+        } catch {
+          showError("Could not reach Grok Manager.");
+          await load();
+          return;
+        }
+        if (!response.ok) {
+          let message = "Could not reorder pins.";
+          try {
+            const body = await response.json();
+            if (body && body.error) message = body.error;
+          } catch { /* keep default */ }
+          showError(message);
+          await load();
+          return;
+        }
+        pinOrder = order;
+      }
+
+      function slideRows(section) {
+        const rows = [...section.querySelectorAll("li.row")].filter((row) => !row.classList.contains("dragging") && !row.classList.contains("drag-slot"));
+        const before = new Map(rows.map((row) => [row, row.getBoundingClientRect().top]));
+        return () => {
+          let changed = false;
+          for (const [row, top] of before) {
+            const delta = top - row.getBoundingClientRect().top;
+            if (!delta) continue;
+            changed = true;
+            row.style.transition = "none";
+            row.style.transform = "translateY(" + delta + "px)";
+          }
+          if (!changed) return;
+          section.getBoundingClientRect();
+          for (const row of before.keys()) {
+            row.style.transition = "";
+            row.style.transform = "";
+          }
+        };
+      }
+
+      function settleDrag(section) {
+        window.setTimeout(() => {
+          if (!section.querySelector("li.row.dragging")) section.classList.remove("reordering");
+        }, 180);
+      }
+
+      function bindPinnedDrag(handle, li) {
+        handle.addEventListener("pointerdown", (event) => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          const section = li.closest("section.pinned");
+          const slips = section.querySelector(".slips");
+          const startOrder = pinRowOrder(section);
+          const bounds = li.getBoundingClientRect();
+          const grabOffset = event.clientY - bounds.top;
+          const placeholder = document.createElement("li");
+          placeholder.className = "row drag-slot";
+          placeholder.dataset.id = li.dataset.id;
+          placeholder.dataset.folder = li.dataset.folder || "";
+          placeholder.dataset.cwd = li.dataset.cwd || "";
+          placeholder.style.height = bounds.height + "px";
+          section.classList.add("reordering");
+          li.parentElement.insertBefore(placeholder, li);
+          li.classList.add("dragging");
+          li.style.left = bounds.left + "px";
+          li.style.top = bounds.top + "px";
+          li.style.width = bounds.width + "px";
+          li.style.transform = "scale(1.012)";
+          document.body.append(li);
+          const follow = (clientY) => {
+            li.style.top = (clientY - grabOffset) + "px";
+          };
+          const move = (ev) => {
+            if (ev.pointerId !== event.pointerId) return;
+            const source = placeholder.closest(".slip");
+            const before = pinRowOrder(section);
+            const play = slideRows(section);
+            const hit = [...slips.querySelectorAll(".slip")].find((slip) => {
+              const box = slip.getBoundingClientRect();
+              return ev.clientY >= box.top && ev.clientY <= box.bottom;
+            });
+            if (!hit || hit === source) {
+              const rows = [...source.querySelectorAll("li.row")].filter((row) => row !== placeholder);
+              const target = rows.find((row) => {
+                const box = row.getBoundingClientRect();
+                return ev.clientY < box.top + box.height / 2;
+              });
+              if (target) target.parentElement.insertBefore(placeholder, target);
+              else if (rows.length) rows[rows.length - 1].parentElement.append(placeholder);
+            } else {
+              const box = hit.getBoundingClientRect();
+              const beforeHit = ev.clientY < box.top + box.height / 2;
+              slips.insertBefore(source, beforeHit ? hit : hit.nextElementSibling);
+            }
+            if (pinRowOrder(section) !== before) play();
+            follow(ev.clientY);
+          };
+          const finish = (ev) => {
+            if (ev.pointerId !== event.pointerId) return;
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", finish);
+            window.removeEventListener("pointercancel", finish);
+            const dest = placeholder.getBoundingClientRect();
+            const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            const land = () => {
+              li.classList.remove("dragging");
+              li.removeAttribute("style");
+              placeholder.replaceWith(li);
+              layoutSlips(slips, [...slips.querySelectorAll("li.row")]);
+              settleDrag(section);
+              if (pinRowOrder(section) !== startOrder) commitPinOrder(section);
+            };
+            if (reduced) {
+              land();
+              return;
+            }
+            li.style.transition = "top 160ms cubic-bezier(0.2, 0, 0, 1), left 160ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1)";
+            li.style.left = dest.left + "px";
+            li.style.top = dest.top + "px";
+            li.style.transform = "none";
+            window.setTimeout(land, 170);
+          };
+          window.addEventListener("pointermove", move);
+          window.addEventListener("pointerup", finish);
+          window.addEventListener("pointercancel", finish);
+        });
+        handle.addEventListener("keydown", (event) => {
+          if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+          const section = li.closest("section.pinned");
+          const slips = section.querySelector(".slips");
+          const rows = [...slips.querySelectorAll("li.row")];
+          const index = rows.indexOf(li);
+          const next = event.key === "ArrowUp" ? index - 1 : index + 1;
+          if (next < 0 || next >= rows.length) return;
+          event.preventDefault();
+          const neighbor = rows[next];
+          const folder = li.dataset.cwd || "";
+          let reordered;
+          if ((neighbor.dataset.cwd || "") === folder) {
+            reordered = rows.slice();
+            const [moved] = reordered.splice(index, 1);
+            reordered.splice(next, 0, moved);
+          } else {
+            const block = rows.filter((row) => (row.dataset.cwd || "") === folder);
+            const rest = rows.filter((row) => (row.dataset.cwd || "") !== folder);
+            const neighborFolder = neighbor.dataset.cwd || "";
+            let at = rest.findIndex((row) => (row.dataset.cwd || "") === neighborFolder);
+            if (event.key === "ArrowDown") {
+              while (at < rest.length && (rest[at].dataset.cwd || "") === neighborFolder) at += 1;
+            }
+            reordered = rest.slice(0, at).concat(block, rest.slice(at));
+          }
+          section.classList.add("reordering");
+          const play = slideRows(section);
+          layoutSlips(slips, reordered);
+          play();
+          settleDrag(section);
+          commitPinOrder(section);
+          handle.focus();
+        });
+      }
+
+      function chevronIcon(folded) {
+        const holder = document.createElement("span");
+        holder.innerHTML = folded ? CHEVRON_RIGHT_SVG : CHEVRON_DOWN_SVG;
+        return holder.firstElementChild;
+      }
+
+      function unitChevron() {
+        const holder = document.createElement("span");
+        holder.innerHTML = UNIT_CHEVRON_SVG;
+        return holder.firstElementChild;
+      }
+
+      function folderGlyph() {
+        const holder = document.createElement("span");
+        holder.innerHTML = FOLDER_GLYPH_SVG;
+        return holder.firstElementChild;
+      }
+
+      function shownGroups(query) {
+        return groups.filter((group) => folderMatches(group, query) || group.sessions.some((session) => matches(session, query)));
+      }
+
+      function everyShownCollapsed(query) {
+        const shown = shownGroups(query);
+        return shown.length > 0 && shown.every((group) => collapsed.has(group.cwd));
+      }
+
+      function syncFoldAll() {
+        const query = filterEl.value.trim().toLowerCase();
+        const allFolded = everyShownCollapsed(query);
+        foldAllBtn.innerHTML = allFolded ? CHEVRONS_UP_DOWN_SVG : CHEVRONS_DOWN_UP_SVG;
+        foldAllBtn.setAttribute("aria-label", allFolded ? "Expand all" : "Collapse all");
+        foldAllBtn.setAttribute("aria-pressed", allFolded ? "true" : "false");
+        foldAllBtn.disabled = shownGroups(query).length === 0;
+      }
+
+      foldAllBtn.addEventListener("click", () => {
+        const query = filterEl.value.trim().toLowerCase();
+        const shown = shownGroups(query);
+        if (everyShownCollapsed(query)) {
+          for (const group of shown) collapsed.delete(group.cwd);
+        } else {
+          for (const group of shown) collapsed.add(group.cwd);
+        }
+        render();
+      });
+
+      function showError(message) {
+        if (!message) {
+          errorEl.hidden = true;
+          errorEl.textContent = "";
+          return;
+        }
+        errorEl.hidden = false;
+        errorEl.textContent = message;
+      }
+
+      function relTime(iso) {
+        const then = Date.parse(iso);
+        if (!Number.isFinite(then)) return "";
+        const seconds = Math.round((Date.now() - then) / 1000);
+        const steps = [
+          [60, "just now", 1],
+          [3600, "m", 60],
+          [86400, "h", 3600],
+          [86400 * 30, "d", 86400],
+          [86400 * 365, "mo", 86400 * 30],
+          [Infinity, "y", 86400 * 365],
+        ];
+        if (seconds < 60) return "just now";
+        for (const [limit, unit, size] of steps) {
+          if (Math.abs(seconds) < limit) {
+            const n = Math.round(seconds / size);
+            return n + unit + " ago";
+          }
+        }
+        return "";
+      }
+
+      function matches(session, query) {
+        if (!query) return true;
+        const hay = (session.title + " " + session.id).toLowerCase();
+        return hay.includes(query);
+      }
+
+      function folderMatches(group, query) {
+        return !!query && group.label.toLowerCase().includes(query);
+      }
+
+      function visibleSession(session, group, query) {
+        if (!query || folderMatches(group, query)) return true;
+        return matches(session, query);
+      }
+
+      function archiveKey(cwd) {
+        return cwd + "\0archive";
+      }
+
+      function rememberArchives() {
+        for (const group of groups) {
+          if (!group.sessions.some((session) => session.archived)) continue;
+          const key = archiveKey(group.cwd);
+          if (archiveSeen.has(key)) continue;
+          archiveSeen.add(key);
+          collapsed.add(key);
+        }
+      }
+
+      function archiveFolder(group, archivedRows, projectFolded, query) {
+        const key = archiveKey(group.cwd);
+        const block = document.createElement("div");
+        block.className = "archive";
+        block.hidden = projectFolded;
+        const head = document.createElement("div");
+        head.className = "section-head";
+        const h2 = document.createElement("h2");
+        const folded = collapsed.has(key) && query.length === 0;
+        const fold = document.createElement("button");
+        fold.type = "button";
+        fold.className = "fold";
+        const list = document.createElement("ul");
+        list.className = "rows";
+        function paint(isFolded) {
+          fold.replaceChildren(chevronIcon(isFolded), archiveIcon(), document.createTextNode("Archive"));
+          fold.setAttribute("aria-expanded", isFolded ? "false" : "true");
+          fold.setAttribute("aria-label", (isFolded ? "Expand" : "Collapse") + " Archive");
+          list.hidden = isFolded;
+        }
+        paint(folded);
+        fold.addEventListener("click", () => {
+          const now = !list.hidden;
+          if (now) collapsed.add(key);
+          else collapsed.delete(key);
+          paint(now);
+        });
+        h2.append(fold);
+        const count = document.createElement("div");
+        count.className = "n";
+        count.textContent = String(archivedRows.length);
+        head.append(h2, count);
+        for (const session of archivedRows) list.append(row(session, group, false));
+        block.append(head, list);
+        return block;
+      }
+
+      function render() {
+        rememberArchives();
+        for (const group of groups) {
+          for (const session of group.sessions) {
+            if (!deletable(session)) selected.delete(session.id);
+          }
+        }
+        const query = filterEl.value.trim().toLowerCase();
+        listEl.replaceChildren();
+        let shown = 0;
+        let total = 0;
+        const pinnedLookup = new Map();
+        for (const group of groups) {
+          for (const session of group.sessions) {
+            if (session.pinned) pinnedLookup.set(session.id, { session, group });
+          }
+        }
+        const copies = [];
+        const seenPins = new Set();
+        for (const id of pinOrder) {
+          const item = pinnedLookup.get(id);
+          if (!item || seenPins.has(id) || !visibleSession(item.session, item.group, query)) continue;
+          seenPins.add(id);
+          copies.push(item);
+        }
+        for (const [id, item] of pinnedLookup) {
+          if (seenPins.has(id) || !visibleSession(item.session, item.group, query)) continue;
+          copies.push(item);
+        }
+        if (copies.length) {
+          const pinnedSection = document.createElement("section");
+          pinnedSection.className = "pinned";
+          const pinnedHead = document.createElement("div");
+          pinnedHead.className = "section-head";
+          const pinnedTitle = document.createElement("h2");
+          pinnedTitle.textContent = "Pinned";
+          const pinnedCount = document.createElement("div");
+          pinnedCount.className = "n";
+          pinnedCount.textContent = String(copies.length);
+          pinnedHead.append(pinnedTitle, pinnedCount);
+          const pinCard = document.createElement("div");
+          pinCard.className = "pin-card";
+          const slips = document.createElement("div");
+          slips.className = "slips";
+          layoutSlips(slips, copies.map((item) => row(item.session, item.group, true)));
+          pinCard.append(slips);
+          pinnedSection.append(pinnedHead, pinCard);
+          listEl.append(pinnedSection);
+        }
+        listEl.append(skillsSection());
+        if (copies.length) {
+          const rule = document.createElement("div");
+          rule.className = "separator";
+          rule.setAttribute("role", "separator");
+          rule.textContent = "All sessions";
+          listEl.append(rule);
+        }
+        for (const group of groups) {
+          total += group.sessions.length;
+          const sessions = group.sessions.filter((session) => visibleSession(session, group, query));
+          if (sessions.length === 0) continue;
+          shown += sessions.length;
+          const active = sessions.filter((session) => !session.archived);
+          const archivedRows = sessions.filter((session) => session.archived);
+          const section = document.createElement("section");
+          section.className = "folder";
+          section.dataset.cwd = group.cwd;
+          const folded = collapsed.has(group.cwd);
+          if (!folded) section.classList.add("is-open");
+          if (active.some((session) => session.live)) section.classList.add("has-live");
+          const head = document.createElement("div");
+          head.className = "section-head";
+          const titleWrap = document.createElement("div");
+          titleWrap.className = "head-main";
+          const selectable = active.filter((session) => deletable(session));
+          const headCheck = document.createElement("input");
+          headCheck.type = "checkbox";
+          headCheck.className = "check";
+          headCheck.disabled = selectable.length === 0;
+          headCheck.title = "Select sessions in this folder";
+          const picked = selectable.filter((session) => selected.has(session.id)).length;
+          headCheck.checked = selectable.length > 0 && picked === selectable.length;
+          headCheck.indeterminate = picked > 0 && picked < selectable.length;
+          headCheck.addEventListener("change", () => {
+            for (const session of selectable) {
+              if (headCheck.checked) selected.add(session.id);
+              else selected.delete(session.id);
+            }
+            syncChecks();
+            updateBar();
+          });
+          const h2 = document.createElement("h2");
+          const fold = document.createElement("button");
+          fold.type = "button";
+          fold.className = "fold icon-only";
+          fold.append(unitChevron());
+          fold.setAttribute("aria-expanded", folded ? "false" : "true");
+          fold.setAttribute("aria-label", (folded ? "Expand " : "Collapse ") + group.label);
+          fold.addEventListener("click", () => {
+            const now = !collapsed.has(group.cwd);
+            if (now) collapsed.add(group.cwd);
+            else collapsed.delete(group.cwd);
+            const folderRows = section.querySelector(":scope > ul.rows");
+            const folderArchive = section.querySelector(":scope > div.archive");
+            if (folderRows) folderRows.hidden = now;
+            if (folderArchive) folderArchive.hidden = now;
+            section.classList.toggle("is-open", !now);
+            fold.setAttribute("aria-expanded", now ? "false" : "true");
+            fold.setAttribute("aria-label", (now ? "Expand " : "Collapse ") + group.label);
+            syncFoldAll();
+          });
+          const glyph = document.createElement("span");
+          glyph.className = "folder-glyph";
+          glyph.setAttribute("aria-hidden", "true");
+          glyph.append(folderGlyph());
+          const folderName = document.createElement("button");
+          folderName.type = "button";
+          folderName.className = "folder-name";
+          const folderLabel = document.createElement("span");
+          folderLabel.className = "btn-label";
+          folderLabel.textContent = group.label;
+          const cdCommand = "cd " + group.cwd;
+          folderName.append(folderLabel, hoverTip("Copy: " + cdCommand));
+          folderName.setAttribute("aria-label", "Copy: " + cdCommand);
+          folderName.addEventListener("click", () => copyText(cdCommand, folderName));
+          const n = document.createElement("span");
+          n.className = "n";
+          n.textContent = String(active.length);
+          h2.append(folderName, n);
+          if (group.locked) {
+            const pill = document.createElement("span");
+            pill.className = "pill";
+            pill.title = "Folder locked";
+            pill.append(lockIcon(false));
+            h2.append(pill);
+          }
+          titleWrap.append(fold, glyph, h2);
+          const actions = document.createElement("div");
+          actions.className = "head-actions";
+          const folderLock = document.createElement("button");
+          folderLock.type = "button";
+          folderLock.className = "lock";
+          folderLock.append(lockIcon(!group.locked));
+          folderLock.setAttribute("aria-pressed", group.locked ? "true" : "false");
+          folderLock.setAttribute("aria-label", group.locked ? "Unlock this folder" : "Lock this folder");
+          folderLock.title = group.locked ? "Unlock this folder" : "Lock this folder";
+          folderLock.addEventListener("click", () => setLock("folder", group.cwd, !group.locked, folderLock));
+          actions.append(headCheck, folderLock);
+          head.append(titleWrap, actions);
+          section.append(head);
+          if (active.length) {
+            const ul = document.createElement("ul");
+            ul.className = "rows";
+            ul.hidden = collapsed.has(group.cwd);
+            for (const session of active) ul.append(row(session, group, false));
+            section.append(ul);
+          }
+          if (archivedRows.length) section.append(archiveFolder(group, archivedRows, collapsed.has(group.cwd), query));
+          listEl.append(section);
+        }
+        countEl.textContent = total === 1 ? "1 session" : total + " sessions";
+        syncFoldAll();
+        if (shown === 0) {
+          const empty = document.createElement("p");
+          empty.className = "empty";
+          empty.textContent = total === 0 ? "No sessions on this machine." : "No sessions match that filter.";
+          listEl.append(empty);
+        }
+        updateBar();
+      }
+
+      function updateBar() {
+        const count = selected.size;
+        selectionEl.hidden = count === 0;
+        selectionCount.textContent = count === 1 ? "1 selected" : count + " selected";
+      }
+
+      function syncChecks() {
+        for (const box of listEl.querySelectorAll("li.row input.check")) {
+          const id = box.closest("li").dataset.id;
+          if (!box.disabled) box.checked = selected.has(id);
+        }
+        for (const section of listEl.querySelectorAll("section[data-cwd]")) {
+          const boxes = [...section.querySelectorAll("li.row input.check")].filter((item) => !item.disabled && item.closest("li").dataset.archived !== "true");
+          const head = section.querySelector(".section-head input.check");
+          if (!head) continue;
+          const picked = boxes.filter((item) => item.checked).length;
+          head.checked = boxes.length > 0 && picked === boxes.length;
+          head.indeterminate = picked > 0 && picked < boxes.length;
+        }
+      }
+
+      function deletable(session) {
+        if (!session || session.live || session.locked) return false;
+        const group = groups.find((item) => item.sessions.some((row) => row.id === session.id));
+        return !(group && group.locked);
+      }
+
+      function closeMenus() {
+        for (const menu of listEl.querySelectorAll(".pop")) menu.hidden = true;
+        for (const button of listEl.querySelectorAll("button.more")) button.setAttribute("aria-expanded", "false");
+      }
+
+      function hoverTip(text) {
+        const tip = document.createElement("span");
+        tip.className = "tip";
+        tip.setAttribute("role", "tooltip");
+        tip.textContent = text;
+        return tip;
+      }
+
+      function buttonLabel(button) {
+        return button.querySelector(":scope > .btn-label") || button;
+      }
+
+      function bareButton(kind, label, markup, opts) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "icon bare " + kind + (opts.danger ? " danger" : "");
+        button.append(svgIcon(markup));
+        const text = opts.off && opts.why ? opts.why : label;
+        button.setAttribute("aria-label", text);
+        if (opts.pressed) button.setAttribute("aria-pressed", "true");
+        if (opts.off) {
+          button.setAttribute("aria-disabled", "true");
+          button.classList.add("is-off");
+          button.addEventListener("click", (event) => event.preventDefault());
+        }
+        button.append(hoverTip(text));
+        return button;
+      }
+
+      function rowMenu(session, protectedSession) {
+        const menu = document.createElement("div");
+        menu.className = "pop";
+        menu.hidden = true;
+        menu.setAttribute("role", "menu");
+        const live = !!session.live;
+        const blocked = live ? "Session Active" : protectedSession ? "Locked" : "";
+        const specs = [
+          {
+            label: "Rename",
+            icon: SQUARE_PEN_SVG,
+            off: live,
+            why: live ? "Session Active" : "",
+            run: () => {
+              editingId = session.id;
+              editingDraft = session.title;
+              render();
+              const field = document.querySelector("input.title-input");
+              if (field) {
+                field.focus();
+                field.select();
+              }
+            },
+          },
+          {
+            label: "Move",
+            icon: FOLDER_INPUT_SVG,
+            off: !!blocked,
+            why: blocked,
+            run: () => openMove(session),
+          },
+          {
+            label: session.locked ? "Unlock" : "Lock",
+            icon: session.locked ? LOCK_SVG : LOCK_OPEN_SVG,
+            off: live,
+            why: live ? "Session Active" : "",
+            run: () => setLock("session", session.id, !session.locked, null),
+          },
+        ];
+        const built = [];
+        for (const spec of specs) {
+          const item = document.createElement("button");
+          item.type = "button";
+          item.setAttribute("role", "menuitem");
+          const ic = document.createElement("span");
+          ic.className = "mi";
+          ic.append(svgIcon(spec.icon));
+          item.append(ic, document.createTextNode(spec.label));
+          if (spec.off) {
+            item.setAttribute("aria-disabled", "true");
+            item.classList.add("is-off");
+            item.addEventListener("click", (event) => event.preventDefault());
+          } else {
+            item.addEventListener("click", () => {
+              closeMenus();
+              spec.run();
+            });
+          }
+          menu.append(item);
+          built.push({ item: item, off: spec.off, why: spec.why });
+        }
+        const reasons = built.filter((entry) => entry.off && entry.why).map((entry) => entry.why);
+        const shared = built.every((entry) => entry.off) && new Set(reasons).size === 1;
+        if (shared) {
+          const note = document.createElement("p");
+          note.className = "menu-note";
+          note.textContent = reasons[0];
+          menu.append(note);
+        } else {
+          for (const entry of built) {
+            if (!entry.off || !entry.why) continue;
+            const note = document.createElement("span");
+            note.className = "why";
+            note.textContent = entry.why;
+            entry.item.append(note);
+          }
+        }
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "more";
+        more.append(svgIcon(MORE_SVG));
+        more.setAttribute("aria-label", "More");
+        more.setAttribute("aria-expanded", "false");
+        more.setAttribute("aria-haspopup", "menu");
+        const tip = document.createElement("span");
+        tip.className = "tip";
+        tip.setAttribute("role", "tooltip");
+        tip.textContent = "More";
+        more.append(tip);
+        more.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const open = menu.hidden;
+          closeMenus();
+          menu.hidden = !open;
+          more.setAttribute("aria-expanded", open ? "true" : "false");
+          if (!menu.hidden) {
+            menu.classList.remove("is-flipped");
+            const rect = menu.getBoundingClientRect();
+            if (rect.bottom > window.innerHeight - 8) menu.classList.add("is-flipped");
+          }
+        });
+        return { more: more, menu: menu };
+      }
+
+      function row(session, group, pinnedCopy) {
+        const protectedSession = !!(session.locked || (group && group.locked));
+        const li = document.createElement("li");
+        li.className = "row";
+        li.dataset.id = session.id;
+        if (session.archived) li.dataset.archived = "true";
+        if (pinnedCopy) {
+          li.dataset.folder = group.label;
+          li.dataset.cwd = group.cwd;
+        }
+        const editing = editingId === session.id && !session.live;
+        if (session.live) li.classList.add("is-live");
+        if (editing) li.classList.add("is-editing");
+        let lead;
+        if (pinnedCopy) {
+          lead = document.createElement("button");
+          lead.type = "button";
+          lead.className = "drag";
+          lead.append(gripIcon());
+          lead.setAttribute("aria-label", "Drag to reorder " + session.title);
+          lead.title = "Drag to reorder";
+          bindPinnedDrag(lead, li);
+        } else {
+          lead = document.createElement("input");
+          lead.type = "checkbox";
+          lead.className = "check";
+          lead.checked = selected.has(session.id);
+          lead.disabled = !!session.live || protectedSession;
+          lead.title = session.live ? "Session Active" : protectedSession ? "Locked" : "Select session";
+          if (!lead.disabled) {
+            lead.addEventListener("change", () => {
+              if (lead.checked) selected.add(session.id);
+              else selected.delete(session.id);
+              syncChecks();
+              updateBar();
+            });
+          }
+        }
+        const main = document.createElement("div");
+        main.className = "main";
+        const title = document.createElement("div");
+        title.className = "title";
+        const name = document.createElement("span");
+        name.className = "title-name";
+        if (editing) {
+          name.classList.add("editing");
+          const input = document.createElement("input");
+          input.type = "text";
+          input.className = "title-input";
+          input.maxLength = 200;
+          input.value = editingDraft;
+          input.setAttribute("aria-label", "Session name");
+          input.addEventListener("input", () => { editingDraft = input.value; });
+          input.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              saveRename(session.id, input.value);
+            } else if (event.key === "Escape") {
+              event.preventDefault();
+              cancelRename();
+            }
+          });
+          name.append(input);
+          const save = iconButton("title-ok", "Save name", CHECK_SVG);
+          save.addEventListener("click", () => saveRename(session.id, input.value));
+          const cancel = iconButton("title-x", "Cancel rename", X_SVG);
+          cancel.addEventListener("click", cancelRename);
+          name.append(save, cancel);
+        } else {
+          const text = document.createElement("span");
+          text.className = "title-text";
+          text.textContent = session.title;
+          name.append(text);
+        }
+        title.append(name);
+        const idBtn = document.createElement("button");
+        idBtn.type = "button";
+        idBtn.className = "id";
+        const idLabel = document.createElement("span");
+        idLabel.className = "btn-label";
+        idLabel.textContent = session.id.slice(0, 8);
+        const idHint = "Click copies grok --resume. Shift-click opens Warp. " + (macPointer ? "Option-click" : "Alt-click") + " copies the Warp command.";
+        idBtn.append(idLabel, hoverTip(idHint));
+        idBtn.setAttribute("aria-label", idHint);
+        idBtn.addEventListener("click", (event) => {
+          if (event.altKey) {
+            event.preventDefault();
+            copyWarpCommand(session.id, idBtn);
+            return;
+          }
+          if (event.shiftKey) {
+            event.preventDefault();
+            openWarp(session.id, idBtn);
+            return;
+          }
+          copyText("grok --resume " + session.id, idBtn);
+        });
+        main.append(title, idBtn);
+        if (session.locked) {
+          const mark = document.createElement("span");
+          mark.className = "mark";
+          mark.append(lockIcon(false));
+          main.append(mark);
+        }
+        const when = document.createElement("div");
+        if (session.live) {
+          when.className = "when live";
+          when.textContent = "Live";
+        } else {
+          when.className = "when";
+          when.textContent = relTime(session.updatedAt);
+          if (session.updatedAt) when.title = session.updatedAt;
+        }
+        const tail = document.createElement("div");
+        tail.className = "tail";
+        tail.append(when);
+        if (session.model) {
+          const model = document.createElement("span");
+          model.className = "model";
+          model.textContent = session.model;
+          tail.append(model);
+        }
+        const acts = document.createElement("span");
+        acts.className = "acts";
+        const pinLabel = session.pinned ? "Unpin" : "Pin";
+        const pinBtn = bareButton("pin", pinLabel, PIN_SVG, { pressed: !!session.pinned });
+        pinBtn.addEventListener("click", () => setPin(session.id, !session.pinned, pinBtn));
+        acts.append(pinBtn);
+        if (!pinnedCopy) {
+          const hard = !!session.live || protectedSession;
+          const why = session.live ? "Session Active" : protectedSession ? "Locked" : "";
+          const canArchive = session.archived || !hard;
+          const archiveLabel = session.archived ? "Restore" : "Archive";
+          const archiveBtn = bareButton("archive", archiveLabel, ARCHIVE_SVG, {
+            pressed: !!session.archived,
+            off: !canArchive,
+            why: why,
+          });
+          if (canArchive) archiveBtn.addEventListener("click", () => setArchive(session.id, !session.archived, archiveBtn));
+          const del = bareButton("trash", "Delete", TRASH_SVG, { danger: true, off: hard, why: why });
+          if (!hard) del.addEventListener("click", () => openDialog([session]));
+          acts.append(archiveBtn, del);
+        }
+        const menuParts = rowMenu(session, protectedSession);
+        acts.append(menuParts.more);
+        tail.append(acts);
+        li.append(lead, main, tail, menuParts.menu);
+        return li;
+      }
+
+      async function copyWarpCommand(id, button) {
+        let response;
+        try {
+          response = await fetch("/api/link-command", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: id, user: sshUser, host: location.hostname, code: linkSettings.code, pause: linkSettings.pause }),
+          });
+        } catch {
+          showError("Could not copy the Warp command.");
+          return;
+        }
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload || typeof payload.command !== "string" || !payload.command) {
+          showError((payload && payload.error) || "Could not copy the Warp command.");
+          return;
+        }
+        showError("");
+        copyText(payload.command, button);
+      }
+
+      async function openWarp(id, button) {
+        const port = location.port || "18090";
+        const target = warpHere ? "/api/warp" : "http://127.0.0.1:" + port + "/api/warp";
+        let response;
+        try {
+          response = await fetch(target, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: id, user: sshUser, host: location.hostname, code: linkSettings.code, pause: linkSettings.pause }),
+          });
+        } catch {
+          return;
+        }
+        if (!response.ok) {
+          if (warpHere) {
+            const payload = await response.json().catch(() => null);
+            showError((payload && payload.error) || "Could not open Warp.");
+          }
+          return;
+        }
+        const label = buttonLabel(button);
+        const previous = label.textContent;
+        label.textContent = "Warp";
+        setTimeout(() => { label.textContent = previous; }, 900);
+      }
+
+      async function copyText(text, button) {
+        const label = buttonLabel(button);
+        const previous = label.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const area = document.createElement("textarea");
+          area.value = text;
+          document.body.append(area);
+          area.select();
+          document.execCommand("copy");
+          area.remove();
+        }
+        label.textContent = "Copied";
+        setTimeout(() => { label.textContent = previous; }, 900);
+      }
+
+      function sessionById(id) {
+        for (const group of groups) {
+          const found = group.sessions.find((session) => session.id === id);
+          if (found) return found;
+        }
+        return null;
+      }
+
+      async function setLock(kind, id, locked, button) {
+        if (button) button.disabled = true;
+        showError("");
+        let response;
+        try {
+          response = await fetch("/api/locks", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ kind: kind, id: id, locked: locked }),
+          });
+        } catch {
+          if (button) button.disabled = false;
+          showError("Could not reach Grok Manager.");
+          return;
+        }
+        if (!response.ok) {
+          let message = "Could not update the lock.";
+          try {
+            const body = await response.json();
+            if (body && body.error) message = body.error;
+          } catch { /* keep default */ }
+          if (button) button.disabled = false;
+          showError(message);
+          return;
+        }
+        await load();
+      }
+
+      async function setPin(id, pinned, button) {
+        if (button) button.disabled = true;
+        showError("");
+        let response;
+        try {
+          response = await fetch("/api/pins", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: id, pinned: pinned }),
+          });
+        } catch {
+          if (button) button.disabled = false;
+          showError("Could not reach Grok Manager.");
+          return;
+        }
+        if (!response.ok) {
+          let message = "Could not update the pin.";
+          try {
+            const body = await response.json();
+            if (body && body.error) message = body.error;
+          } catch { /* keep default */ }
+          if (button) button.disabled = false;
+          showError(message);
+          return;
+        }
+        await load();
+      }
+
+      async function setArchive(id, archived, button) {
+        if (button) button.disabled = true;
+        showError("");
+        let response;
+        try {
+          response = await fetch("/api/archive", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: id, archived: archived }),
+          });
+        } catch {
+          if (button) button.disabled = false;
+          showError("Could not reach Grok Manager.");
+          return;
+        }
+        if (!response.ok) {
+          let message = "Could not update the archive.";
+          try {
+            const body = await response.json();
+            if (body && body.error) message = body.error;
+          } catch { /* keep default */ }
+          if (button) button.disabled = false;
+          showError(message);
+          return;
+        }
+        await load();
+      }
+
+      function setMoveVisible(show) {
+        dialogMove.hidden = !show;
+        moveField.hidden = !show;
+      }
+
+      function openMove(session) {
+        if (!deletable(session)) return;
+        const current = groups.find((group) => group.sessions.some((row) => row.id === session.id));
+        const choices = groups
+          .filter((group) => !current || group.cwd !== current.cwd)
+          .slice()
+          .sort((a, b) => a.label.localeCompare(b.label) || a.cwd.localeCompare(b.cwd));
+        dialogMode = "move";
+        pending = [session];
+        dialogTitle.textContent = "Move this session?";
+        dialogCopy.hidden = true;
+        dialogId.hidden = false;
+        dialogList.hidden = true;
+        dialogName.textContent = session.title;
+        dialogId.textContent = session.id;
+        moveTarget.replaceChildren();
+        for (const group of choices) {
+          const option = document.createElement("option");
+          option.value = group.cwd;
+          option.textContent = group.label + "  " + group.cwd;
+          moveTarget.append(option);
+        }
+        setMoveVisible(true);
+        confirmBtn.textContent = "Move";
+        confirmBtn.disabled = choices.length === 0;
+        dialogEl.hidden = false;
+        if (choices.length) moveTarget.focus();
+        else cancelBtn.focus();
+      }
+
+      function skillsSection() {
+        const section = document.createElement("section");
+        section.className = "skills";
+        const head = document.createElement("div");
+        head.className = "section-head";
+        const h2 = document.createElement("h2");
+        const fold = document.createElement("button");
+        fold.type = "button";
+        fold.className = "fold";
+        fold.append(chevronIcon(skillsFolded), document.createTextNode("Skills"));
+        fold.setAttribute("aria-expanded", skillsFolded ? "false" : "true");
+        fold.setAttribute("aria-label", (skillsFolded ? "Expand" : "Collapse") + " Skills");
+        fold.addEventListener("click", () => {
+          skillsFolded = !skillsFolded;
+          render();
+        });
+        h2.append(fold);
+        const count = document.createElement("div");
+        count.className = "n";
+        count.textContent = String(skills.length);
+        head.append(h2, count);
+        const list = document.createElement("ul");
+        list.className = "rows";
+        list.hidden = skillsFolded;
+        if (skills.length === 0) {
+          const empty = document.createElement("li");
+          empty.className = "skill";
+          const note = document.createElement("span");
+          note.className = "skill-desc";
+          note.textContent = "No custom skills.";
+          empty.append(note);
+          list.append(empty);
+        }
+        for (const skill of skills) {
+          list.append(skillRow(skill));
+        }
+        section.append(head, list);
+        return section;
+      }
+
+      function skillRow(skill) {
+        const li = document.createElement("li");
+        li.className = "skill";
+        if (skill.disabled) li.classList.add("off");
+        const cmd = document.createElement("button");
+        cmd.type = "button";
+        cmd.className = "skill-cmd";
+        const label = "/" + skill.name;
+        cmd.textContent = label;
+        cmd.title = "Copy " + label;
+        cmd.addEventListener("click", () => copyText(label, cmd));
+        const desc = document.createElement("div");
+        desc.className = "skill-desc";
+        desc.textContent = skill.description || "";
+        const actions = document.createElement("div");
+        actions.className = "skill-actions";
+        const off = document.createElement("button");
+        off.type = "button";
+        off.className = "skill-off";
+        off.setAttribute("aria-pressed", skill.disabled ? "true" : "false");
+        off.textContent = skill.disabled ? "Off" : "Disable";
+        off.title = skill.disabled ? "Use this skill again" : "Stop Grok using this skill";
+        off.addEventListener("click", () => setSkillDisabled(skill.name, !skill.disabled, off));
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "skill-delete";
+        del.textContent = "Delete";
+        del.addEventListener("click", () => openSkillDialog(skill));
+        actions.append(off, del);
+        li.append(cmd, desc, actions);
+        return li;
+      }
+
+      async function setSkillDisabled(name, disabled, button) {
+        if (button) button.disabled = true;
+        showError("");
+        let response;
+        try {
+          response = await fetch("/api/skills", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: name, disabled: disabled }),
+          });
+        } catch {
+          if (button) button.disabled = false;
+          showError("Could not reach Grok Manager.");
+          return;
+        }
+        if (!response.ok) {
+          let message = "Could not update that skill.";
+          try {
+            const body = await response.json();
+            if (body && body.error) message = body.error;
+          } catch { /* keep default */ }
+          showError(message);
+          if (button) button.disabled = false;
+          return;
+        }
+        await load();
+      }
+
+      function openSkillDialog(skill) {
+        dialogMode = "skill";
+        pendingSkill = skill.name;
+        pending = [];
+        setMoveVisible(false);
+        dialogTitle.textContent = "Delete this skill?";
+        dialogLead.textContent = "This removes ";
+        dialogName.textContent = "/" + skill.name;
+        dialogTail.textContent = " from this machine. Grok will no longer list it.";
+        dialogCopy.hidden = false;
+        dialogId.hidden = true;
+        dialogList.hidden = true;
+        confirmBtn.textContent = "Delete";
+        confirmBtn.disabled = false;
+        dialogEl.hidden = false;
+        cancelBtn.focus();
+      }
+
+      function openDialog(sessions) {
+        dialogMode = "delete";
+        pendingSkill = "";
+        setMoveVisible(false);
+        dialogLead.textContent = "This removes ";
+        dialogTail.textContent = " from disk. It cannot be resumed.";
+        confirmBtn.textContent = "Delete";
+        pending = sessions.filter((session) => deletable(session));
+        if (pending.length === 0) return;
+        const many = pending.length > 1;
+        dialogTitle.textContent = many ? "Delete " + pending.length + " sessions?" : "Delete this session?";
+        dialogCopy.hidden = many;
+        dialogId.hidden = many;
+        dialogList.hidden = !many;
+        dialogList.replaceChildren();
+        if (many) {
+          const shown = pending.slice(0, 8);
+          for (const session of shown) {
+            const li = document.createElement("li");
+            li.textContent = session.title;
+            const sid = document.createElement("span");
+            sid.className = "sid";
+            sid.textContent = session.id;
+            li.append(sid);
+            dialogList.append(li);
+          }
+          if (pending.length > shown.length) {
+            const more = document.createElement("li");
+            more.textContent = "and " + (pending.length - shown.length) + " more";
+            dialogList.append(more);
+          }
+        } else {
+          dialogName.textContent = pending[0].title;
+          dialogId.textContent = pending[0].id;
+        }
+        confirmBtn.disabled = false;
+        dialogEl.hidden = false;
+        cancelBtn.focus();
+      }
+
+      function closeDialog() {
+        pending = [];
+        pendingSkill = "";
+        dialogMode = "delete";
+        dialogEl.hidden = true;
+      }
+
+      async function confirmMove() {
+        const session = pending[0];
+        const cwd = moveTarget.value;
+        if (!session || !cwd) return;
+        confirmBtn.disabled = true;
+        showError("");
+        let response;
+        try {
+          response = await fetch("/api/sessions/move", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: session.id, cwd: cwd }),
+          });
+        } catch {
+          confirmBtn.disabled = false;
+          showError("Could not reach Grok Manager.");
+          return;
+        }
+        if (response.ok) {
+          closeDialog();
+          await load();
+          return;
+        }
+        let message = "Could not move that session.";
+        try {
+          const body = await response.json();
+          if (body && body.error) message = body.error;
+        } catch { /* keep default */ }
+        confirmBtn.disabled = false;
+        showError(message);
+        closeDialog();
+      }
+
+      async function confirmSkillDelete() {
+        const name = pendingSkill;
+        if (!name) return;
+        confirmBtn.disabled = true;
+        showError("");
+        let response;
+        try {
+          response = await fetch("/api/skills", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: name, remove: true }),
+          });
+        } catch {
+          confirmBtn.disabled = false;
+          showError("Could not reach Grok Manager.");
+          return;
+        }
+        if (response.ok) {
+          closeDialog();
+          await load();
+          return;
+        }
+        let message = "Could not delete that skill.";
+        try {
+          const body = await response.json();
+          if (body && body.error) message = body.error;
+        } catch { /* keep default */ }
+        confirmBtn.disabled = false;
+        showError(message);
+        closeDialog();
+      }
+
+      async function confirmDelete() {
+        if (dialogMode === "move") {
+          await confirmMove();
+          return;
+        }
+        if (dialogMode === "skill") {
+          await confirmSkillDelete();
+          return;
+        }
+        if (pending.length === 0) return;
+        const sessions = pending.slice();
+        confirmBtn.disabled = true;
+        showError("");
+        let response;
+        try {
+          if (sessions.length === 1) {
+            response = await fetch("/api/sessions/" + encodeURIComponent(sessions[0].id), { method: "DELETE" });
+          } else {
+            response = await fetch("/api/sessions/delete", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ids: sessions.map((session) => session.id) }),
+            });
+          }
+        } catch {
+          confirmBtn.disabled = false;
+          showError("Could not reach Grok Manager.");
+          return;
+        }
+        if (sessions.length === 1) {
+          if (response.status === 204) {
+            selected.delete(sessions[0].id);
+            closeDialog();
+            await load();
+            return;
+          }
+          let message = "Could not delete that session.";
+          try {
+            const body = await response.json();
+            if (body && body.error) message = body.error;
+          } catch { /* keep default */ }
+          confirmBtn.disabled = false;
+          showError(message);
+          closeDialog();
+          return;
+        }
+        let body = {};
+        try { body = await response.json(); } catch { /* keep empty */ }
+        const deleted = new Set(Array.isArray(body.deleted) ? body.deleted : []);
+        for (const id of deleted) selected.delete(id);
+        const failed = Array.isArray(body.failed) ? body.failed : [];
+        closeDialog();
+        if (!response.ok && body.error) showError(body.error);
+        else if (failed.length) showError(failed.length + " session" + (failed.length === 1 ? "" : "s") + " could not be deleted.");
+        await load();
+      }
+
+      async function load() {
+        showError("");
+        let response;
+        try {
+          response = await fetch("/api/sessions", { cache: "no-store" });
+        } catch {
+          showError("Could not reach Grok Manager.");
+          return;
+        }
+        if (!response.ok) {
+          showError("Could not load sessions.");
+          return;
+        }
+        const data = await response.json();
+        groups = Array.isArray(data.groups) ? data.groups : [];
+        skills = Array.isArray(data.skills) ? data.skills : [];
+        pinOrder = Array.isArray(data.pinned) ? data.pinned : [];
+        machines = Array.isArray(data.machines) ? data.machines : [];
+        warpHere = data.warp === true;
+        sshUser = typeof data.sshUser === "string" ? data.sshUser : "";
+        linkSettings = {
+          shiftClick: !data.links || data.links.shiftClick !== false,
+          code: data.links && typeof data.links.code === "string" ? data.links.code : "",
+          pause: readPause(data.links && data.links.pause) ?? 0.3,
+        };
+        discovered = Array.isArray(data.discovered) ? data.discovered : [];
+        showUpdate(data.update);
+        showQuota(data.quota, data.quotaError);
+        renderMachines();
+        const known = new Set();
+        for (const group of groups) {
+          for (const session of group.sessions) known.add(session.id);
+        }
+        for (const id of [...selected]) {
+          if (!known.has(id)) selected.delete(id);
+        }
+        render();
+      }
+
+      filterEl.addEventListener("input", render);
+      document.addEventListener("click", (event) => {
+        const target = event.target;
+        if (target instanceof Element && target.closest("li.row")) return;
+        closeMenus();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeMenus();
+      });
+      clearSelectionBtn.addEventListener("click", () => {
+        selected.clear();
+        render();
+      });
+      deleteSelectedBtn.addEventListener("click", () => {
+        openDialog([...selected].map(sessionById).filter(Boolean));
+      });
+      cancelBtn.addEventListener("click", closeDialog);
+      confirmBtn.addEventListener("click", confirmDelete);
+      dialogEl.addEventListener("click", (event) => {
+        if (event.target === dialogEl) closeDialog();
+      });
+      function machineLink(machine, removable) {
+        const wrap = document.createElement("span");
+        wrap.className = "extra-machine";
+        const link = document.createElement("a");
+        link.href = machine.url;
+        link.textContent = machine.name;
+        link.rel = "noreferrer";
+        wrap.append(link);
+        if (removable) {
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "machine-remove";
+          remove.textContent = "×";
+          remove.title = "Remove";
+          remove.setAttribute("aria-label", "Remove " + machine.name);
+          remove.addEventListener("click", () => removeMachine(machine.name));
+          wrap.append(remove);
+        }
+        return wrap;
+      }
+
+      function renderMachines() {
+        const listed = machines.filter((machine) => machine && typeof machine.name === "string" && typeof machine.url === "string");
+        const saved = new Set(listed.map((machine) => machine.url));
+        extraMachinesEl.replaceChildren();
+        for (const machine of listed) extraMachinesEl.append(machineLink(machine, true));
+        for (const machine of discovered) {
+          if (!machine || typeof machine.name !== "string" || typeof machine.url !== "string" || saved.has(machine.url)) continue;
+          extraMachinesEl.append(machineLink(machine, false));
+        }
+      }
+
+      function showUpdate(update) {
+        const line = document.getElementById("update-line");
+        line.hidden = !(update && update.available);
+      }
+
+      function showQuota(quota, error) {
+        const row = document.getElementById("quota");
+        const note = document.getElementById("quota-note");
+        row.hidden = false;
+        if (typeof error === "string" && error && !quota) {
+          note.hidden = false;
+          note.textContent = error;
+        } else {
+          note.hidden = true;
+          note.textContent = "";
+        }
+        if (!quota) {
+          row.classList.remove("high");
+          document.getElementById("quota-fill").style.width = "0";
+          document.getElementById("quota-pct").textContent = "";
+          document.getElementById("quota-until").hidden = true;
+          row.removeAttribute("aria-label");
+          return;
+        }
+        const known = typeof quota.percent === "number" && Number.isFinite(quota.percent);
+        const percent = known ? Math.max(0, Math.min(100, quota.percent)) : 0;
+        const shown = known ? Math.round(percent) + "%" : "—";
+        row.classList.toggle("high", known && percent >= 80);
+        document.getElementById("quota-fill").style.width = percent + "%";
+        document.getElementById("quota-pct").textContent = shown;
+        const until = document.getElementById("quota-until");
+        if (typeof quota.until === "string" && quota.until) {
+          until.hidden = false;
+          until.textContent = "until " + quota.until;
+        } else {
+          until.hidden = true;
+          until.textContent = "";
+        }
+        row.setAttribute("aria-label", known
+          ? "Weekly usage " + shown + (until.hidden ? "" : ", " + until.textContent)
+          : "Weekly usage unavailable");
+      }
+
+      function showMachineError(message) {
+        machineError.hidden = !message;
+        machineError.textContent = message || "";
+      }
+
+      function closeMachineDialog() {
+        machineDialog.hidden = true;
+        machineAdd.disabled = false;
+      }
+
+      function openMachineDialog() {
+        machineNameInput.value = "";
+        machineUrlInput.value = "";
+        showMachineError("");
+        machineDialog.hidden = false;
+        machineNameInput.focus();
+      }
+
+      async function saveMachines(payload) {
+        let response;
+        try {
+          response = await fetch("/api/machines", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+        } catch {
+          return { ok: false, error: "Could not reach Grok Manager." };
+        }
+        let body = {};
+        try { body = await response.json(); } catch { /* keep empty */ }
+        if (!response.ok) return { ok: false, error: (body && body.error) || "Could not update machines." };
+        machines = Array.isArray(body.machines) ? body.machines : [];
+        renderMachines();
+        return { ok: true };
+      }
+
+      async function removeMachine(name) {
+        const result = await saveMachines({ name: name, remove: true });
+        if (!result.ok) showError(result.error);
+      }
+
+      function showSettingsError(message) {
+        settingsError.hidden = !message;
+        settingsError.textContent = message || "";
+      }
+
+      function closeSettings() {
+        settingsDialog.hidden = true;
+        settingsSave.disabled = false;
+      }
+
+      function openSettings() {
+        linkCode.value = linkSettings.code;
+        linkPause.value = String(linkSettings.pause);
+        showSettingsError("");
+        settingsDialog.hidden = false;
+        linkCode.focus();
+      }
+
+      openSettingsBtn.addEventListener("click", openSettings);
+      settingsCancel.addEventListener("click", closeSettings);
+      settingsSave.addEventListener("click", async () => {
+        const pause = readPause(linkPause.value);
+        if (pause == null) {
+          showSettingsError("Pause must be from 0 to 10 seconds.");
+          return;
+        }
+        settingsSave.disabled = true;
+        showSettingsError("");
+        let response;
+        try {
+          response = await fetch("/api/links", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: linkCode.value, pause: pause }),
+          });
+        } catch {
+          settingsSave.disabled = false;
+          showSettingsError("Could not reach Grok Manager.");
+          return;
+        }
+        let body = {};
+        try { body = await response.json(); } catch { /* keep empty */ }
+        settingsSave.disabled = false;
+        if (!response.ok) {
+          showSettingsError((body && body.error) || "Could not save settings.");
+          return;
+        }
+        linkSettings = {
+          shiftClick: body.shiftClick !== false,
+          code: typeof body.code === "string" ? body.code : "",
+          pause: readPause(body.pause) ?? pause,
+        };
+        closeSettings();
+        render();
+      });
+
+      document.getElementById("quota-refresh").addEventListener("click", async () => {
+        const button = document.getElementById("quota-refresh");
+        button.disabled = true;
+        button.classList.add("busy");
+        try {
+          const response = await fetch("/api/quota", { method: "POST", cache: "no-store" });
+          if (response.ok) {
+            const data = await response.json();
+            showQuota(data.quota, data.quotaError);
+            showUpdate(data.update);
+          }
+        } catch { /* keep the current bar */ }
+        button.disabled = false;
+        button.classList.remove("busy");
+      });
+      document.getElementById("update-now").addEventListener("click", async () => {
+        const button = document.getElementById("update-now");
+        button.disabled = true;
+        button.textContent = "Updating";
+        try {
+          const response = await fetch("/api/update", { method: "POST" });
+          const body = await response.json();
+          if (!response.ok) {
+            showError((body && body.error) || "Could not update Grok Manager.");
+            button.disabled = false;
+            button.textContent = "Update";
+            return;
+          }
+          setTimeout(() => window.location.reload(), 1200);
+        } catch {
+          showError("Could not update Grok Manager.");
+          button.disabled = false;
+          button.textContent = "Update";
+        }
+      });
+      setInterval(async () => {
+        try {
+          const response = await fetch("/api/peers", { cache: "no-store" });
+          if (!response.ok) return;
+          const data = await response.json();
+          discovered = Array.isArray(data.discovered) ? data.discovered : [];
+          showUpdate(data.update);
+          showQuota(data.quota, data.quotaError);
+          renderMachines();
+        } catch { /* keep the current list */ }
+      }, 30000);
+      addMachinesBtn.addEventListener("click", openMachineDialog);
+      machineCancel.addEventListener("click", closeMachineDialog);
+      machineDialog.addEventListener("click", (event) => {
+        if (event.target === machineDialog) closeMachineDialog();
+      });
+      machineAdd.addEventListener("click", async () => {
+        showMachineError("");
+        machineAdd.disabled = true;
+        const result = await saveMachines({
+          name: machineNameInput.value,
+          url: machineUrlInput.value,
+        });
+        machineAdd.disabled = false;
+        if (!result.ok) {
+          showMachineError(result.error);
+          return;
+        }
+        closeMachineDialog();
+      });
+      machineUrlInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") machineAdd.click();
+      });
+      machineNameInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") machineUrlInput.focus();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        if (!dialogEl.hidden) closeDialog();
+        else if (!settingsDialog.hidden) closeSettings();
+        else if (!machineDialog.hidden) closeMachineDialog();
+      });
+
+      load();
+    </script>
+  </body>
+</html>

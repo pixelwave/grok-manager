@@ -247,6 +247,7 @@
         align-items: center;
         gap: 0.35rem;
         margin: 0;
+        min-width: 0;
         font-size: 1.02rem;
         font-weight: 600;
         letter-spacing: -0.01em;
@@ -272,6 +273,15 @@
       }
       button.fold:hover svg, button.fold:focus-visible svg { color: var(--fg); }
       button.fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+      button.fold.icon-only {
+        width: 1.15rem;
+        height: 1.15rem;
+        justify-content: center;
+        gap: 0;
+        border-radius: 4px;
+      }
+      button.fold.icon-only:hover,
+      button.fold.icon-only:focus-visible { background: rgba(255, 255, 255, 0.05); }
       ul.rows[hidden] { display: none; }
       div.archive { margin: 0.75rem 0 0 1.2rem; }
       div.archive[hidden] { display: none; }
@@ -289,6 +299,36 @@
         cursor: pointer;
       }
       button.path:hover, button.path:focus-visible { color: var(--fg); }
+      button.folder-name {
+        position: relative;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        text-align: left;
+        cursor: pointer;
+        min-width: 0;
+      }
+      button.folder-name .btn-label {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      button.folder-name:hover,
+      button.folder-name:focus-visible {
+        text-decoration: underline;
+        text-underline-offset: 0.18em;
+      }
+      button.folder-name:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+        border-radius: 4px;
+      }
       .n {
         color: var(--muted);
         font-size: 0.8rem;
@@ -301,16 +341,22 @@
         background: var(--panel);
         border: 1px solid var(--line);
         border-radius: 16px;
-        overflow: hidden;
+        overflow: visible;
       }
       li.row {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto auto auto auto auto auto;
-        gap: 0.8rem 1rem;
+        position: relative;
+        display: flex;
         align-items: center;
-        padding: 0.85rem 1rem;
+        gap: 0.65rem;
+        height: 50px;
+        min-width: 0;
+        padding: 0 0.75rem;
         border-top: 1px solid var(--line);
       }
+      li.row.is-editing { height: auto; min-height: 50px; padding-top: 0.35rem; padding-bottom: 0.35rem; }
+      ul.rows > li.row:first-child { border-radius: 15px 15px 0 0; }
+      ul.rows > li.row:last-child { border-radius: 0 0 15px 15px; }
+      ul.rows > li.row:only-child { border-radius: 15px; }
       .check {
         width: 1.05rem;
         height: 1.05rem;
@@ -319,7 +365,7 @@
         cursor: pointer;
       }
       .check:disabled { cursor: not-allowed; }
-      .head-main { display: flex; align-items: flex-start; gap: 0.7rem; min-width: 0; }
+      .head-main { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
       .head-actions { display: flex; align-items: center; gap: 0.55rem; }
       button.lock, button.pin, button.archive {
         display: inline-flex;
@@ -364,7 +410,7 @@
         background: var(--panel);
         border: 1px solid rgba(255, 79, 163, 0.55);
         border-radius: 16px;
-        overflow: hidden;
+        overflow: visible;
       }
       section.pinned .pin-card::before {
         content: "";
@@ -384,6 +430,7 @@
         z-index: 1;
       }
       section.pinned button.slip-name {
+        position: relative;
         display: flex;
         align-items: baseline;
         align-self: flex-start;
@@ -409,17 +456,131 @@
         outline-offset: 3px;
         border-radius: 4px;
       }
-      #list > section[data-cwd] { scroll-margin-top: 1.25rem; }
+      #list > section.folder {
+        position: relative;
+        margin: 0 0 14px;
+        border: 1px solid transparent;
+        border-radius: 16px;
+        background: #0c0d0f;
+        overflow: visible;
+        scroll-margin-top: 1.25rem;
+      }
+      #list > section.folder::after {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: inherit;
+        pointer-events: none;
+        z-index: 4;
+      }
+      #list > section.folder.has-live::after { border-color: rgba(255, 79, 163, 0.35); }
+      #list > section.folder > .section-head {
+        min-height: 48px;
+        padding: 0 12px 0 18px;
+        gap: 10px;
+        border-radius: 15px 15px 0 0;
+      }
+      #list > section.folder:not(.is-open) > .section-head { border-radius: 15px; }
+      #list > section.folder.is-open > .section-head { border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+      #list > section.folder > .section-head:hover { background: rgba(255, 255, 255, 0.045); }
+      #list > section.folder > .section-head .head-main { gap: 10px; }
+      #list > section.folder > .section-head h2 {
+        gap: 0;
+        font-size: 14px;
+        font-weight: 510;
+        letter-spacing: -0.03em;
+      }
+      #list > section.folder > .section-head button.fold.icon-only {
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+      }
+      #list > section.folder > .section-head button.fold.icon-only:hover,
+      #list > section.folder > .section-head button.fold.icon-only:focus-visible { background: transparent; }
+      #list > section.folder > .section-head button.fold.icon-only svg {
+        width: 14px;
+        height: 14px;
+        transition: transform 280ms ease;
+      }
+      #list > section.folder.is-open > .section-head button.fold.icon-only svg { transform: rotate(90deg); }
+      #list > section.folder .folder-glyph {
+        display: inline-flex;
+        flex: none;
+        color: var(--muted);
+      }
+      #list > section.folder .folder-glyph svg { width: 16px; height: 16px; display: block; }
+      #list > section.folder button.folder-name {
+        font-size: 14px;
+        font-weight: 510;
+        letter-spacing: -0.03em;
+      }
+      #list > section.folder button.folder-name:hover,
+      #list > section.folder button.folder-name:focus-visible { text-decoration: none; }
+      #list > section.folder > .section-head .n {
+        margin-left: 8px;
+        flex: none;
+        position: relative;
+        top: 2px;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 450;
+        letter-spacing: 0.04em;
+      }
+      #list > section.folder ul.rows {
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+      }
+      #list > section.folder > ul.rows > li.row { padding-left: 44px; padding-right: 18px; }
+      #list > section.folder li.row {
+        background: #131416;
+        border-top-color: rgba(255, 255, 255, 0.06);
+      }
+      #list > section.folder li.row:hover,
+      #list > section.folder li.row:focus-within,
+      #list > section.folder li.row:has(.pop:not([hidden])) { background: #1a1b1d; }
+      #list > section.folder ul.rows > li.row:first-child,
+      #list > section.folder ul.rows > li.row:only-child { border-radius: 0; }
+      #list > section.folder > ul.rows > li.row:last-child { border-radius: 0; }
+      #list > section.folder > ul.rows:last-child > li.row:last-child,
+      #list > section.folder > .archive:last-child > ul.rows > li.row:last-child { border-radius: 0 0 15px 15px; }
+      #list > section.folder > .archive {
+        margin: 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        opacity: 0.5;
+      }
+      #list > section.folder > .archive .section-head {
+        min-height: 34px;
+        padding: 0 14px 0 44px;
+        border-radius: 0;
+        font-size: 12px;
+      }
+      #list > section.folder > .archive .section-head h2 { font-size: 12px; font-weight: 510; }
+      #list > section.folder > .archive .n { font-size: 11px; }
+      #list > section.folder > .archive .section-head:hover { background: rgba(255, 255, 255, 0.045); }
+      #list > section.folder > .archive:has(> ul.rows:not([hidden])) > .section-head {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      #list > section.folder > .archive:last-child:has(> ul.rows[hidden]) > .section-head {
+        border-radius: 0 0 15px 15px;
+      }
+      #list > section.folder .archive li.row { height: 44px; padding-left: 62px; padding-right: 18px; }
       section.pinned .slip ul.rows {
+        position: relative;
         background: #121216;
         border: 1px solid var(--line);
         border-radius: 12px;
-        overflow: hidden;
+        overflow: visible;
       }
+      section.pinned .slip:has(li.row.is-live) ul.rows,
+      section.pinned .slip li.row.is-live { border-color: rgba(255, 79, 163, 0.35); }
       section.pinned li.row {
-        grid-template-columns: auto minmax(0, 1fr) auto auto;
         background: #121216;
       }
+      section.pinned .slip ul.rows > li.row:first-child { border-radius: 11px 11px 0 0; }
+      section.pinned .slip ul.rows > li.row:last-child { border-radius: 0 0 11px 11px; }
+      section.pinned .slip ul.rows > li.row:only-child { border-radius: 11px; }
       section.pinned .slip li.row:hover { background: var(--panel-2); }
       section.pinned.reordering li.row {
         transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), box-shadow 160ms ease;
@@ -444,6 +605,7 @@
       }
       @media (prefers-reduced-motion: reduce) {
         section.pinned.reordering li.row { transition: none; }
+        #list > section.folder > .section-head button.fold.icon-only svg { transition: none; }
         .version { transition: none; }
         .quota-fill { transition: none; }
         button.quota-refresh.busy .quota-cw { animation: none; }
@@ -556,14 +718,91 @@
         font-size: 0.72rem;
       }
       li.row:first-child { border-top: 0; }
-      li.row:hover { background: var(--panel-2); }
+      li.row:hover, li.row:focus-within, li.row:has(.pop:not([hidden])) { z-index: 8; background: var(--panel-2); }
+      li.row.is-live,
+      section.pinned .slip li.row.is-live {
+        position: relative;
+        z-index: 1;
+        background: var(--panel);
+      }
+      section.pinned .slip li.row.is-live { background: #121216; }
+      li.row.is-live:hover,
+      li.row.is-live:focus-within,
+      li.row.is-live:has(.pop:not([hidden])),
+      section.pinned .slip li.row.is-live:hover,
+      section.pinned .slip li.row.is-live:focus-within,
+      section.pinned .slip li.row.is-live:has(.pop:not([hidden])) {
+        z-index: 8;
+        background: var(--panel-2);
+      }
+      section.pinned .slip li.row.is-live:hover,
+      section.pinned .slip li.row.is-live:focus-within,
+      section.pinned .slip li.row.is-live:has(.pop:not([hidden])) { background: var(--panel-2); }
+      li.row.is-live > * { position: relative; z-index: 1; }
+      li.row.is-live::before,
+      section.pinned .slip li.row.is-live::before {
+        content: "";
+        position: absolute;
+        z-index: 0;
+        inset: -1px;
+        pointer-events: none;
+        border-radius: inherit;
+        background: linear-gradient(90deg, rgba(255, 79, 163, 0.14), rgba(255, 79, 163, 0.04) 58%, transparent);
+      }
+      section.pinned .slip ul.rows > li.row.is-live:only-child::before { border-radius: 12px; }
+      section.pinned .slip ul.rows > li.row.is-live:first-child:not(:only-child)::before { border-radius: 12px 12px 0 0; }
+      section.pinned .slip ul.rows > li.row.is-live:last-child:not(:only-child)::before { border-radius: 0 0 12px 12px; }
+      li.row.is-live button.id {
+        color: var(--accent);
+        border-color: rgba(255, 79, 163, 0.45);
+        background: rgba(255, 79, 163, 0.08);
+      }
+      li.row.is-live button.id:hover,
+      li.row.is-live button.id:focus-visible {
+        color: var(--accent);
+        border-color: rgba(255, 79, 163, 0.75);
+      }
+      #list > section.folder li.row.is-live { background: #131416; }
+      #list > section.folder li.row.is-live:hover,
+      #list > section.folder li.row.is-live:focus-within,
+      #list > section.folder li.row.is-live:has(.pop:not([hidden])) { background: #1a1b1d; }
+      li.row .main {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        min-width: 0;
+        flex: 1;
+      }
+      li.row .mark {
+        display: inline-flex;
+        align-items: center;
+        flex: none;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: var(--accent);
+        font-size: inherit;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      li.row .mark svg { width: 0.85rem; height: 0.85rem; display: block; }
+      li.row .tail {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        flex: none;
+      }
+      li.row .acts { display: inline-flex; align-items: center; gap: 0.05rem; flex: none; }
       .title {
         display: flex;
         align-items: center;
         gap: 0.4rem;
-        font-size: 0.98rem;
+        font-size: 0.92rem;
         letter-spacing: -0.01em;
         min-width: 0;
+        flex: 0 1 auto;
       }
       .title-name {
         display: inline-flex;
@@ -623,28 +862,39 @@
         min-width: 0;
       }
       button.id {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        flex: none;
+        height: 1.35rem;
+        padding: 0 0.45rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #101014;
+        color: var(--muted);
         font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        font-size: 0.72rem;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      button.id:hover, button.id:focus-visible { color: var(--fg); border-color: #4a4a54; }
+      .model {
+        display: inline;
+        margin-left: 4px;
+        color: var(--muted);
+        opacity: 0.4;
+        font-size: 0.78rem;
+        white-space: nowrap;
+      }
+      .when, .live {
+        min-width: 4.6rem;
         font-size: 0.75rem;
         color: var(--muted);
-        background: transparent;
-        border: 0;
-        padding: 0;
-        text-align: left;
-        cursor: pointer;
-        max-width: 100%;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      button.id:hover, button.id:focus-visible { color: var(--fg); }
-      .model { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
-      .when, .live {
-        font-size: 0.82rem;
-        color: var(--muted);
         font-variant-numeric: tabular-nums;
+        text-align: right;
         white-space: nowrap;
       }
-      .live { color: var(--accent); }
+      .when.live, .live { color: var(--accent); }
       button.danger, button.ghost {
         font: inherit;
         font-size: 0.82rem;
@@ -676,6 +926,151 @@
         opacity: 0.45;
         cursor: not-allowed;
       }
+      li.row button.bare {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.8rem;
+        height: 1.8rem;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      li.row button.bare svg { width: 0.9rem; height: 0.9rem; }
+      li.row button.bare[aria-pressed="true"] { color: var(--accent); border-color: transparent; }
+      li.row button.bare:hover:not(.is-off),
+      li.row button.bare:focus-visible:not(.is-off) {
+        color: var(--fg);
+        background: rgba(255, 255, 255, 0.05);
+        border-color: transparent;
+      }
+      li.row button.bare.danger:hover:not(.is-off),
+      li.row button.bare.danger:focus-visible:not(.is-off) {
+        color: var(--danger);
+        background: rgba(255, 107, 138, 0.1);
+        border-color: transparent;
+      }
+      li.row button.bare.is-off { cursor: not-allowed; }
+      li.row button.bare.is-off svg { opacity: 0.4; }
+      li.row button.bare.is-off:hover,
+      li.row button.bare.is-off:focus-visible {
+        color: var(--muted);
+        background: transparent;
+        border-color: transparent;
+      }
+      li.row button.more {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.7rem;
+        height: 1.7rem;
+        margin-left: 0.2rem;
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--fg);
+        cursor: pointer;
+      }
+      li.row button.more svg { width: 0.9rem; height: 0.9rem; }
+      li.row button.more:hover, li.row button.more:focus-visible { border-color: #4a4a54; }
+      .tip {
+        position: absolute;
+        left: 50%;
+        bottom: calc(100% + 7px);
+        z-index: 7;
+        transform: translateX(-50%) translateY(3px);
+        opacity: 0;
+        pointer-events: none;
+        padding: 0.28rem 0.5rem;
+        border-radius: 7px;
+        background: #f4f4f5;
+        color: #18181b;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        font-size: 0.72rem;
+        font-weight: 500;
+        letter-spacing: 0;
+        white-space: nowrap;
+        transition: opacity 140ms ease, transform 140ms ease;
+      }
+      .tip::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        transform: translateX(-50%);
+        border: 4px solid transparent;
+        border-top-color: #f4f4f5;
+      }
+      li.row button:hover .tip,
+      li.row button:focus-visible .tip,
+      button.folder-name:hover .tip,
+      button.folder-name:focus-visible .tip,
+      button.slip-name:hover .tip,
+      button.slip-name:focus-visible .tip {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+        transition-delay: 70ms;
+      }
+      li.row button.more[aria-expanded="true"] .tip { opacity: 0; }
+      li.row .pop {
+        position: absolute;
+        right: 0.55rem;
+        top: calc(100% - 4px);
+        z-index: 6;
+        min-width: 10.5rem;
+        padding: 0.28rem;
+        background: #1c1c22;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      }
+      li.row .pop[hidden] { display: none; }
+      li.row .pop.is-flipped { top: auto; bottom: calc(100% - 2px); }
+      li.row .pop button {
+        position: relative;
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 0.5rem;
+        border: 0;
+        background: none;
+        color: var(--fg);
+        font: inherit;
+        font-size: 0.82rem;
+        text-align: left;
+        padding: 0.4rem 0.5rem;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      li.row .pop button .mi { display: inline-flex; color: var(--muted); }
+      li.row .pop button .mi svg { width: 0.9rem; height: 0.9rem; }
+      li.row .pop button .why {
+        margin-left: auto;
+        padding-left: 0.8rem;
+        color: var(--muted);
+        font-size: 0.72rem;
+      }
+      li.row .pop .menu-note {
+        margin: 0.2rem 0.35rem 0.15rem;
+        padding-top: 0.35rem;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.72rem;
+      }
+      li.row .pop button:hover:not(.is-off),
+      li.row .pop button:focus-visible:not(.is-off) { background: #26262e; outline: none; }
+      li.row .pop button.is-off { color: #6a6a74; cursor: not-allowed; }
+      li.row .pop button.is-off .mi { opacity: 0.55; }
+      li.row .pop button.is-off:hover,
+      li.row .pop button.is-off:focus-visible { background: transparent; }
       .move-field {
         display: block;
         margin-top: 0.85rem;
@@ -753,6 +1148,10 @@
       }
       textarea.code:focus { outline: none; border-color: var(--accent); }
       textarea.code::placeholder { color: #6e6e78; }
+      .setting-note { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
+      .pause-row { display: flex; align-items: center; gap: 0.55rem; margin-top: 0.35rem; }
+      input.link-pause { width: 6.5rem; margin-top: 0; }
+      .pause-unit { color: var(--muted); font-size: 0.82rem; }
       .dialog-back {
         position: fixed;
         inset: 0;
@@ -799,15 +1198,241 @@
         cursor: pointer;
       }
       button.confirm:disabled { opacity: 0.6; cursor: wait; }
+      .beside {
+        display: grid;
+        grid-template-columns: 250px minmax(0, 1fr);
+        min-height: 420px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        background: #131416;
+        overflow: visible;
+      }
+      .beside.has-live { border-color: rgba(255, 79, 163, 0.35); }
+      .beside .tree {
+        min-width: 0;
+        padding: 8px;
+      }
+      .beside .roots {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .beside .tree-row {
+        display: flex;
+        align-items: center;
+        border-radius: 8px;
+      }
+      .beside .tree-row.is-on { background: #191a1b; }
+      .beside .tree-row:hover:not(.is-on) { background: rgba(255, 255, 255, 0.04); }
+      .beside .glyph {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 28px;
+        height: 32px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .beside .glyph > * { grid-area: 1 / 1; }
+      .beside .glyph svg { width: 14px; height: 14px; display: block; }
+      .beside .glyph-star { opacity: 0; }
+      .beside .glyph:hover .folder-ico,
+      .beside .glyph:focus-visible .folder-ico { opacity: 0; }
+      .beside .glyph:hover .glyph-star,
+      .beside .glyph:focus-visible .glyph-star { opacity: 1; }
+      .beside .glyph.is-on,
+      .beside .glyph.is-on:hover,
+      .beside .glyph.is-on:focus-visible { color: var(--accent); }
+      .beside .tree-row.is-on .node,
+      .beside .tree-row.is-on .glyph:not(.is-on),
+      .beside .tree-row.is-on .glyph:not(.is-on) .folder-ico { color: var(--fg); }
+      .beside .tree-row.is-live .node,
+      .beside .tree-row.is-live .glyph:not(.is-on),
+      .beside .tree-row.is-live .glyph:not(.is-on) .folder-ico { color: var(--accent); }
+      .beside .node {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+        min-width: 0;
+        min-height: 32px;
+        margin: 0;
+        padding: 6px 8px 6px 0;
+        border: 0;
+        border-radius: 0 8px 8px 0;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 13px;
+        text-align: left;
+        cursor: pointer;
+      }
+      .beside .node-name {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        flex: 1;
+      }
+      .beside .node-name .label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .beside .node-name .pill { margin-left: 0; }
+      .beside .tree-n {
+        position: relative;
+        top: 1px;
+        flex: none;
+        width: 1.25rem;
+        color: var(--muted);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+      .beside .tree-rule {
+        height: 0;
+        margin: 6px 8px;
+        border: 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .beside .pane {
+        --pane-x: 22px;
+        min-width: 0;
+        padding: 36px var(--pane-x) 18px;
+        background: #0c0d0f;
+        border-radius: 0 13px 13px 0;
+      }
+      .beside .pane-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        padding-bottom: 16px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .beside .pane-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        flex: 1;
+      }
+      .beside .pane-head button.folder-name {
+        max-width: 100%;
+        font-size: 1.7rem;
+        font-weight: 510;
+        letter-spacing: -0.045em;
+      }
+      .beside .pane ul.rows {
+        margin-top: 8px;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+      }
+      .beside .pane > ul.rows { margin-top: 0; }
+      .beside .pane > ul.rows > li.row:first-child { border-top: 1px solid transparent; }
+      .beside .pane li.row {
+        padding-left: 0;
+        padding-right: 0;
+        background: transparent;
+        border-top-color: rgba(255, 255, 255, 0.06);
+      }
+      .beside .pane li.row::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        top: 0;
+        bottom: 0;
+        left: calc(var(--pane-x) * -1);
+        right: calc(var(--pane-x) * -1);
+        pointer-events: none;
+      }
+      .beside .pane > ul.rows > li.row:first-child::after { top: -2px; }
+      .beside .pane li.row:not(:first-child)::after { top: -1px; }
+      .beside .pane ul.rows > li.row:not(:last-child)::after { bottom: -1px; }
+      .beside .pane > ul.rows > li.row.is-live:first-child::before { top: -2px; }
+      .beside .pane ul.rows > li.row:first-child,
+      .beside .pane ul.rows > li.row:last-child,
+      .beside .pane ul.rows > li.row:only-child { border-radius: 0; }
+      .beside .pane li.row:hover,
+      .beside .pane li.row:focus-within,
+      .beside .pane li.row:has(.pop:not([hidden])) {
+        background: #1a1b1d;
+        border-top-color: #1a1b1d;
+      }
+      .beside .pane li.row:hover + li.row,
+      .beside .pane li.row:focus-within + li.row,
+      .beside .pane li.row:has(.pop:not([hidden])) + li.row { border-top-color: #1a1b1d; }
+      .beside .pane:has(> ul.rows > li.row:first-child:hover) > .pane-head,
+      .beside .pane:has(> ul.rows > li.row:first-child:focus-within) > .pane-head,
+      .beside .pane:has(> ul.rows > li.row:first-child:has(.pop:not([hidden]))) > .pane-head {
+        border-bottom-color: #1a1b1d;
+      }
+      .beside .pane li.row:hover::after,
+      .beside .pane li.row:focus-within::after,
+      .beside .pane li.row:has(.pop:not([hidden]))::after { background: #1a1b1d; }
+      .beside .pane li.row.is-live {
+        margin: 0;
+        padding: 0;
+        border-radius: 0;
+        background: transparent;
+      }
+      .beside .pane li.row.is-live::before {
+        top: -1px;
+        bottom: -1px;
+        left: calc(var(--pane-x) * -1);
+        right: calc(var(--pane-x) * -1);
+        border-radius: 0;
+      }
+      .beside .pane li.row.is-live:hover,
+      .beside .pane li.row.is-live:focus-within,
+      .beside .pane li.row.is-live:has(.pop:not([hidden])) { background: #1a1b1d; }
+      .beside div.archive {
+        margin: 8px 0 0;
+        opacity: 0.5;
+      }
+      .beside .archive .section-head {
+        justify-content: flex-start;
+        gap: 8px;
+        min-height: 34px;
+        padding: 0;
+        font-size: 12px;
+      }
+      .beside .archive .section-head h2 { font-size: 12px; font-weight: 510; }
+      .beside .archive .n {
+        position: relative;
+        top: 1px;
+        font-size: 11px;
+        font-weight: 450;
+        letter-spacing: 0.04em;
+      }
+      .beside .archive li.row { height: 44px; }
       @media (max-width: 720px) {
         header { flex-direction: column; align-items: stretch; }
         .tools { align-items: stretch; }
         .search-line { width: 100%; }
         input[type="search"] { width: 100%; }
-        li.row { grid-template-columns: auto minmax(0, 1fr) auto auto auto auto auto; }
-        section.pinned li.row { grid-template-columns: auto minmax(0, 1fr) auto; }
         li.skill { grid-template-columns: 1fr; }
-        .when, .live { grid-column: 2; }
+        li.row .model { display: inline; }
+        .beside { grid-template-columns: 1fr; }
+        .beside .tree {
+          max-height: 240px;
+          overflow: auto;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .beside .pane {
+          --pane-x: 16px;
+          padding: 22px var(--pane-x) 16px;
+          border-radius: 0 0 13px 13px;
+        }
+        .beside .pane-head button.folder-name { font-size: 1.35rem; }
       }
     </style>
   </head>
@@ -879,6 +1504,13 @@
         <label class="move-field" for="link-code">Custom code
           <textarea class="code" id="link-code" spellcheck="false" maxlength="8000" placeholder="ssh user@host"></textarea>
         </label>
+        <label class="move-field" for="link-pause">Pause before Grok
+          <span class="pause-row">
+            <input class="link-pause" id="link-pause" type="number" min="0" max="10" step="0.1" inputmode="decimal" aria-describedby="pause-note">
+            <span class="pause-unit">seconds</span>
+          </span>
+        </label>
+        <p class="setting-note" id="pause-note">Waits before Grok asks Warp for the keyboard protocol. Use 0 to skip the wait.</p>
         <ul class="shortcuts" aria-label="Session id clicks">
           <li><span>Copy grok --resume</span><span class="keys"><kbd>Click</kbd></span></li>
           <li><span>Open in Warp</span><span class="keys"><kbd>⇧</kbd><kbd>Click</kbd></span></li>
@@ -937,6 +1569,7 @@
       const foldAllBtn = document.getElementById("fold-all");
       const settingsDialog = document.getElementById("settings-dialog");
       const linkCode = document.getElementById("link-code");
+      const linkPause = document.getElementById("link-pause");
       const optionKey = document.getElementById("option-key");
       const macPointer = /Mac|iPhone|iPad/.test(navigator.platform) || navigator.userAgent.includes("Mac");
       if (!macPointer) {
@@ -964,14 +1597,40 @@
       let machines = [];
       let warpHere = false;
       let sshUser = "";
-      let linkSettings = { shiftClick: true, code: "" };
+      let linkSettings = { shiftClick: true, code: "", pause: 0.3 };
+
+      function readPause(raw) {
+        const text = String(raw == null ? "" : raw).trim();
+        if (text === "") return 0.3;
+        const value = Number(text);
+        if (!Number.isFinite(value) || value < 0 || value > 10) return null;
+        return Math.round(value * 1000) / 1000;
+      }
       let discovered = [];
       let pending = [];
       let dialogMode = "delete";
       const selected = new Set();
       const collapsed = new Set();
       const archiveSeen = new Set();
+      const FAVORITES_KEY = "grok-manager-favorites";
+      function loadFavorites() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]");
+          if (!Array.isArray(raw)) return new Set();
+          return new Set(raw.filter((item) => typeof item === "string"));
+        } catch {
+          return new Set();
+        }
+      }
+      const favorites = loadFavorites();
+      let openCwd = "";
+      function writeFavorites() {
+        try {
+          localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites]));
+        } catch { /* The star still toggles until the page is closed. */ }
+      }
 
+      const STAR_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>';
       const FOLDER_INPUT_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1"/><path d="M2 13h10"/><path d="m9 16 3-3-3-3"/></svg>';
       const LOCK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
       const LOCK_OPEN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>';
@@ -979,10 +1638,13 @@
       const GRIP_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>';
       const CHEVRON_DOWN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
       const CHEVRON_RIGHT_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+      const FOLDER_GLYPH_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>';
       const SQUARE_PEN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>';
       const CHECK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
       const X_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
       const ARCHIVE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>';
+      const TRASH_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+      const MORE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>';
 
       function lockIcon(open) {
         const holder = document.createElement("span");
@@ -1148,9 +1810,8 @@
           name.className = "slip-name";
           const label = document.createElement("strong");
           label.textContent = run.folder;
-          name.append(label);
+          name.append(label, hoverTip("Show this folder"));
           if (run.cwd) {
-            name.title = "Show this folder";
             name.setAttribute("aria-label", "Show " + (run.folder || "folder"));
             name.addEventListener("click", () => scrollToFolder(run.cwd));
           }
@@ -1341,6 +2002,20 @@
         return holder.firstElementChild;
       }
 
+      function folderGlyph() {
+        const holder = document.createElement("span");
+        holder.innerHTML = FOLDER_GLYPH_SVG;
+        return holder.firstElementChild;
+      }
+
+      function starGlyph(filled) {
+        const holder = document.createElement("span");
+        holder.innerHTML = STAR_SVG;
+        const svg = holder.firstElementChild;
+        if (filled) svg.setAttribute("fill", "currentColor");
+        return svg;
+      }
+
       function shownGroups(query) {
         return groups.filter((group) => folderMatches(group, query) || group.sessions.some((session) => matches(session, query)));
       }
@@ -1525,19 +2200,126 @@
           rule.textContent = "All sessions";
           listEl.append(rule);
         }
+        const visibleGroups = [];
         for (const group of groups) {
           total += group.sessions.length;
           const sessions = group.sessions.filter((session) => visibleSession(session, group, query));
           if (sessions.length === 0) continue;
           shown += sessions.length;
-          const active = sessions.filter((session) => !session.archived);
-          const archivedRows = sessions.filter((session) => session.archived);
+          visibleGroups.push({ group, sessions });
+        }
+        if (visibleGroups.length) {
+          if (!visibleGroups.some((item) => item.group.cwd === openCwd)) {
+            const live = visibleGroups.find((item) => item.sessions.some((session) => session.live && !session.archived));
+            openCwd = (live || visibleGroups[0]).group.cwd;
+          }
+          const current = visibleGroups.find((item) => item.group.cwd === openCwd);
           const section = document.createElement("section");
-          section.dataset.cwd = group.cwd;
+          section.className = "beside";
+          section.dataset.cwd = current.group.cwd;
+          if (current.sessions.some((session) => session.live && !session.archived)) section.classList.add("has-live");
+          const nav = document.createElement("nav");
+          nav.className = "tree";
+          nav.setAttribute("aria-label", "All sessions");
+          function folderList(entries) {
+            const ul = document.createElement("ul");
+            ul.className = "roots";
+            for (const entry of entries) {
+              const group = entry.group;
+              const active = entry.sessions.filter((session) => !session.archived);
+              const fav = favorites.has(group.cwd);
+              const li = document.createElement("li");
+              const liveFolder = active.some((session) => session.live);
+              li.className = "tree-row" + (group.cwd === openCwd ? " is-on" : "") + (liveFolder ? " is-live" : "");
+              const glyph = document.createElement("button");
+              glyph.type = "button";
+              glyph.className = "glyph" + (fav ? " is-on" : "");
+              glyph.setAttribute("aria-pressed", fav ? "true" : "false");
+              glyph.setAttribute("aria-label", (fav ? "Unfavorite " : "Favorite ") + group.label);
+              if (fav) {
+                glyph.append(starGlyph(true));
+              } else {
+                const icon = folderGlyph();
+                icon.classList.add("folder-ico");
+                const hover = document.createElement("span");
+                hover.className = "glyph-star";
+                hover.append(starGlyph(false));
+                glyph.append(icon, hover);
+              }
+              glyph.addEventListener("click", () => {
+                if (favorites.has(group.cwd)) favorites.delete(group.cwd);
+                else favorites.add(group.cwd);
+                writeFavorites();
+                render();
+              });
+              const node = document.createElement("button");
+              node.type = "button";
+              node.className = "node";
+              if (group.cwd === openCwd) node.setAttribute("aria-current", "true");
+              const name = document.createElement("span");
+              name.className = "node-name";
+              const label = document.createElement("span");
+              label.className = "label";
+              label.textContent = group.label;
+              name.append(label);
+              if (group.locked) {
+                const pill = document.createElement("span");
+                pill.className = "pill";
+                pill.title = "Folder locked";
+                pill.append(lockIcon(false));
+                name.append(pill);
+              }
+              node.append(name);
+              const count = document.createElement("span");
+              count.className = "tree-n";
+              count.textContent = String(active.length);
+              node.append(count);
+              node.addEventListener("click", () => {
+                openCwd = group.cwd;
+                collapsed.delete(group.cwd);
+                render();
+              });
+              li.append(glyph, node);
+              ul.append(li);
+            }
+            return ul;
+          }
+          const favored = visibleGroups.filter((item) => favorites.has(item.group.cwd));
+          const rest = visibleGroups.filter((item) => !favorites.has(item.group.cwd));
+          if (favored.length) nav.append(folderList(favored));
+          if (favored.length && rest.length) {
+            const rule = document.createElement("hr");
+            rule.className = "tree-rule";
+            nav.append(rule);
+          }
+          if (rest.length) nav.append(folderList(rest));
+          const pane = document.createElement("div");
+          pane.className = "pane";
+          const group = current.group;
+          const active = current.sessions.filter((session) => !session.archived);
+          const archivedRows = current.sessions.filter((session) => session.archived);
           const head = document.createElement("div");
-          head.className = "section-head";
-          const titleWrap = document.createElement("div");
-          titleWrap.className = "head-main";
+          head.className = "pane-head";
+          const title = document.createElement("div");
+          title.className = "pane-title";
+          const folderName = document.createElement("button");
+          folderName.type = "button";
+          folderName.className = "folder-name";
+          const folderLabel = document.createElement("span");
+          folderLabel.className = "btn-label";
+          folderLabel.textContent = group.label;
+          const cdCommand = "cd " + group.cwd;
+          folderName.append(folderLabel, hoverTip("Copy: " + cdCommand));
+          folderName.setAttribute("aria-label", "Copy: " + cdCommand);
+          folderName.addEventListener("click", () => copyText(cdCommand, folderName));
+          title.append(folderName);
+          if (group.locked) {
+            const pill = document.createElement("span");
+            pill.className = "pill";
+            pill.title = "Folder locked";
+            pill.append(lockIcon(false));
+            title.append(pill);
+          }
           const selectable = active.filter((session) => deletable(session));
           const headCheck = document.createElement("input");
           headCheck.type = "checkbox";
@@ -1555,46 +2337,6 @@
             syncChecks();
             updateBar();
           });
-          const titles = document.createElement("div");
-          const h2 = document.createElement("h2");
-          const folded = collapsed.has(group.cwd);
-          const fold = document.createElement("button");
-          fold.type = "button";
-          fold.className = "fold";
-          fold.append(chevronIcon(folded), document.createTextNode(group.label));
-          fold.setAttribute("aria-expanded", folded ? "false" : "true");
-          fold.setAttribute("aria-label", (folded ? "Expand " : "Collapse ") + group.label);
-          fold.addEventListener("click", () => {
-            const now = !collapsed.has(group.cwd);
-            if (now) collapsed.add(group.cwd);
-            else collapsed.delete(group.cwd);
-            const folderRows = section.querySelector(":scope > ul.rows");
-            const folderArchive = section.querySelector(":scope > div.archive");
-            if (folderRows) folderRows.hidden = now;
-            if (folderArchive) folderArchive.hidden = now;
-            fold.setAttribute("aria-expanded", now ? "false" : "true");
-            fold.setAttribute("aria-label", (now ? "Expand " : "Collapse ") + group.label);
-            fold.replaceChildren(chevronIcon(now), document.createTextNode(group.label));
-            syncFoldAll();
-          });
-          h2.append(fold);
-          if (group.locked) {
-            const pill = document.createElement("span");
-            pill.className = "pill";
-            pill.title = "Folder locked";
-            pill.append(lockIcon(false));
-            h2.append(pill);
-          }
-          const path = document.createElement("button");
-          path.type = "button";
-          path.className = "path";
-          path.textContent = group.cwd;
-          path.title = "Copy cd command";
-          path.addEventListener("click", () => copyText("cd " + group.cwd, path));
-          titles.append(h2, path);
-          titleWrap.append(headCheck, titles);
-          const actions = document.createElement("div");
-          actions.className = "head-actions";
           const folderLock = document.createElement("button");
           folderLock.type = "button";
           folderLock.className = "lock";
@@ -1603,20 +2345,20 @@
           folderLock.setAttribute("aria-label", group.locked ? "Unlock this folder" : "Lock this folder");
           folderLock.title = group.locked ? "Unlock this folder" : "Lock this folder";
           folderLock.addEventListener("click", () => setLock("folder", group.cwd, !group.locked, folderLock));
-          const n = document.createElement("div");
-          n.className = "n";
-          n.textContent = String(active.length);
-          actions.append(folderLock, n);
-          head.append(titleWrap, actions);
-          section.append(head);
+          const actions = document.createElement("div");
+          actions.className = "head-actions";
+          actions.append(headCheck, folderLock);
+          head.append(title, actions);
+          pane.append(head);
           if (active.length) {
             const ul = document.createElement("ul");
             ul.className = "rows";
             ul.hidden = collapsed.has(group.cwd);
             for (const session of active) ul.append(row(session, group, false));
-            section.append(ul);
+            pane.append(ul);
           }
-          if (archivedRows.length) section.append(archiveFolder(group, archivedRows, collapsed.has(group.cwd), query));
+          if (archivedRows.length) pane.append(archiveFolder(group, archivedRows, collapsed.has(group.cwd), query));
+          section.append(nav, pane);
           listEl.append(section);
         }
         countEl.textContent = total === 1 ? "1 session" : total + " sessions";
@@ -1643,7 +2385,7 @@
         }
         for (const section of listEl.querySelectorAll("section[data-cwd]")) {
           const boxes = [...section.querySelectorAll("li.row input.check")].filter((item) => !item.disabled && item.closest("li").dataset.archived !== "true");
-          const head = section.querySelector(".head-main input.check");
+          const head = section.querySelector(".pane-head input.check");
           if (!head) continue;
           const picked = boxes.filter((item) => item.checked).length;
           head.checked = boxes.length > 0 && picked === boxes.length;
@@ -1657,6 +2399,144 @@
         return !(group && group.locked);
       }
 
+      function closeMenus() {
+        for (const menu of listEl.querySelectorAll(".pop")) menu.hidden = true;
+        for (const button of listEl.querySelectorAll("button.more")) button.setAttribute("aria-expanded", "false");
+      }
+
+      function hoverTip(text) {
+        const tip = document.createElement("span");
+        tip.className = "tip";
+        tip.setAttribute("role", "tooltip");
+        tip.textContent = text;
+        return tip;
+      }
+
+      function buttonLabel(button) {
+        return button.querySelector(":scope > .btn-label") || button;
+      }
+
+      function bareButton(kind, label, markup, opts) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "icon bare " + kind + (opts.danger ? " danger" : "");
+        button.append(svgIcon(markup));
+        const text = opts.off && opts.why ? opts.why : label;
+        button.setAttribute("aria-label", text);
+        if (opts.pressed) button.setAttribute("aria-pressed", "true");
+        if (opts.off) {
+          button.setAttribute("aria-disabled", "true");
+          button.classList.add("is-off");
+          button.addEventListener("click", (event) => event.preventDefault());
+        }
+        button.append(hoverTip(text));
+        return button;
+      }
+
+      function rowMenu(session, protectedSession) {
+        const menu = document.createElement("div");
+        menu.className = "pop";
+        menu.hidden = true;
+        menu.setAttribute("role", "menu");
+        const live = !!session.live;
+        const blocked = live ? "Session Active" : protectedSession ? "Locked" : "";
+        const specs = [
+          {
+            label: "Rename",
+            icon: SQUARE_PEN_SVG,
+            off: live,
+            why: live ? "Session Active" : "",
+            run: () => {
+              editingId = session.id;
+              editingDraft = session.title;
+              render();
+              const field = document.querySelector("input.title-input");
+              if (field) {
+                field.focus();
+                field.select();
+              }
+            },
+          },
+          {
+            label: "Move",
+            icon: FOLDER_INPUT_SVG,
+            off: !!blocked,
+            why: blocked,
+            run: () => openMove(session),
+          },
+          {
+            label: session.locked ? "Unlock" : "Lock",
+            icon: session.locked ? LOCK_SVG : LOCK_OPEN_SVG,
+            off: live,
+            why: live ? "Session Active" : "",
+            run: () => setLock("session", session.id, !session.locked, null),
+          },
+        ];
+        const built = [];
+        for (const spec of specs) {
+          const item = document.createElement("button");
+          item.type = "button";
+          item.setAttribute("role", "menuitem");
+          const ic = document.createElement("span");
+          ic.className = "mi";
+          ic.append(svgIcon(spec.icon));
+          item.append(ic, document.createTextNode(spec.label));
+          if (spec.off) {
+            item.setAttribute("aria-disabled", "true");
+            item.classList.add("is-off");
+            item.addEventListener("click", (event) => event.preventDefault());
+          } else {
+            item.addEventListener("click", () => {
+              closeMenus();
+              spec.run();
+            });
+          }
+          menu.append(item);
+          built.push({ item: item, off: spec.off, why: spec.why });
+        }
+        const reasons = built.filter((entry) => entry.off && entry.why).map((entry) => entry.why);
+        const shared = built.every((entry) => entry.off) && new Set(reasons).size === 1;
+        if (shared) {
+          const note = document.createElement("p");
+          note.className = "menu-note";
+          note.textContent = reasons[0];
+          menu.append(note);
+        } else {
+          for (const entry of built) {
+            if (!entry.off || !entry.why) continue;
+            const note = document.createElement("span");
+            note.className = "why";
+            note.textContent = entry.why;
+            entry.item.append(note);
+          }
+        }
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "more";
+        more.append(svgIcon(MORE_SVG));
+        more.setAttribute("aria-label", "More");
+        more.setAttribute("aria-expanded", "false");
+        more.setAttribute("aria-haspopup", "menu");
+        const tip = document.createElement("span");
+        tip.className = "tip";
+        tip.setAttribute("role", "tooltip");
+        tip.textContent = "More";
+        more.append(tip);
+        more.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const open = menu.hidden;
+          closeMenus();
+          menu.hidden = !open;
+          more.setAttribute("aria-expanded", open ? "true" : "false");
+          if (!menu.hidden) {
+            menu.classList.remove("is-flipped");
+            const rect = menu.getBoundingClientRect();
+            if (rect.bottom > window.innerHeight - 8) menu.classList.add("is-flipped");
+          }
+        });
+        return { more: more, menu: menu };
+      }
+
       function row(session, group, pinnedCopy) {
         const protectedSession = !!(session.locked || (group && group.locked));
         const li = document.createElement("li");
@@ -1667,6 +2547,9 @@
           li.dataset.folder = group.label;
           li.dataset.cwd = group.cwd;
         }
+        const editing = editingId === session.id && !session.live;
+        if (session.live) li.classList.add("is-live");
+        if (editing) li.classList.add("is-editing");
         let lead;
         if (pinnedCopy) {
           lead = document.createElement("button");
@@ -1693,11 +2576,11 @@
           }
         }
         const main = document.createElement("div");
+        main.className = "main";
         const title = document.createElement("div");
         title.className = "title";
         const name = document.createElement("span");
         name.className = "title-name";
-        const editing = editingId === session.id && !session.live;
         if (editing) {
           name.classList.add("editing");
           const input = document.createElement("input");
@@ -1717,40 +2600,27 @@
             }
           });
           name.append(input);
+          const save = iconButton("title-ok", "Save name", CHECK_SVG);
+          save.addEventListener("click", () => saveRename(session.id, input.value));
+          const cancel = iconButton("title-x", "Cancel rename", X_SVG);
+          cancel.addEventListener("click", cancelRename);
+          name.append(save, cancel);
         } else {
           const text = document.createElement("span");
           text.className = "title-text";
           text.textContent = session.title;
           name.append(text);
         }
-        if (editing) {
-          const save = iconButton("title-ok", "Save name", CHECK_SVG);
-          save.addEventListener("click", () => saveRename(session.id, name.querySelector("input.title-input").value));
-          const cancel = iconButton("title-x", "Cancel rename", X_SVG);
-          cancel.addEventListener("click", cancelRename);
-          name.append(save, cancel);
-        } else if (!session.live) {
-          const pen = iconButton("rename", "Rename " + session.title, SQUARE_PEN_SVG);
-          pen.addEventListener("click", () => {
-            editingId = session.id;
-            editingDraft = session.title;
-            render();
-            const field = document.querySelector("input.title-input");
-            if (field) {
-              field.focus();
-              field.select();
-            }
-          });
-          name.append(pen);
-        }
         title.append(name);
-        const meta = document.createElement("div");
-        meta.className = "meta";
         const idBtn = document.createElement("button");
         idBtn.type = "button";
         idBtn.className = "id";
-        idBtn.textContent = session.id;
-        idBtn.title = "Click copies grok --resume. Shift-click opens Warp. " + (macPointer ? "Option-click" : "Alt-click") + " copies the Warp command.";
+        const idLabel = document.createElement("span");
+        idLabel.className = "btn-label";
+        idLabel.textContent = session.id.slice(0, 8);
+        const idHint = "Click copies grok --resume. Shift-click opens Warp. " + (macPointer ? "Option-click" : "Alt-click") + " copies the Warp command.";
+        idBtn.append(idLabel, hoverTip(idHint));
+        idBtn.setAttribute("aria-label", idHint);
         idBtn.addEventListener("click", (event) => {
           if (event.altKey) {
             event.preventDefault();
@@ -1764,75 +2634,56 @@
           }
           copyText("grok --resume " + session.id, idBtn);
         });
-        meta.append(idBtn);
-        if (session.model) {
-          const model = document.createElement("span");
-          model.className = "model";
-          model.textContent = session.model;
-          meta.append(model);
+        main.append(title, idBtn);
+        if (session.locked) {
+          const mark = document.createElement("span");
+          mark.className = "mark";
+          mark.append(lockIcon(false));
+          main.append(mark);
         }
-        main.append(title, meta);
         const when = document.createElement("div");
         if (session.live) {
-          when.className = "live";
-          when.textContent = "Session Active";
+          when.className = "when live";
+          when.textContent = "Live";
         } else {
           when.className = "when";
           when.textContent = relTime(session.updatedAt);
           if (session.updatedAt) when.title = session.updatedAt;
         }
-        const pinBtn = document.createElement("button");
-        pinBtn.type = "button";
-        pinBtn.className = "pin";
-        pinBtn.append(pinIcon());
-        pinBtn.setAttribute("aria-pressed", session.pinned ? "true" : "false");
-        pinBtn.setAttribute("aria-label", session.pinned ? "Unpin " + session.title : "Pin " + session.title);
-        pinBtn.title = session.pinned ? "Unpin" : "Pin";
-        pinBtn.addEventListener("click", () => setPin(session.id, !session.pinned, pinBtn));
-        if (pinnedCopy) {
-          li.append(lead, main, when, pinBtn);
-          return li;
+        const tail = document.createElement("div");
+        tail.className = "tail";
+        tail.append(when);
+        if (session.model) {
+          const model = document.createElement("span");
+          model.className = "model";
+          model.textContent = session.model;
+          tail.append(model);
         }
-        const moveBtn = document.createElement("button");
-        moveBtn.type = "button";
-        moveBtn.className = "move";
-        moveBtn.append(folderInputIcon());
-        moveBtn.setAttribute("aria-label", "Move to another folder");
-        moveBtn.disabled = !!session.live || protectedSession;
-        if (session.live) moveBtn.title = "Session Active";
-        else if (protectedSession) moveBtn.title = "Locked";
-        else moveBtn.title = "Move to another folder";
-        if (!moveBtn.disabled) moveBtn.addEventListener("click", () => openMove(session));
-        const lockBtn = document.createElement("button");
-        lockBtn.type = "button";
-        lockBtn.className = "lock";
-        lockBtn.append(lockIcon(!session.locked));
-        lockBtn.setAttribute("aria-pressed", session.locked ? "true" : "false");
-        lockBtn.setAttribute("aria-label", session.locked ? "Unlock this session" : "Lock this session");
-        lockBtn.title = session.locked ? "Unlock this session" : "Lock this session";
-        lockBtn.addEventListener("click", () => setLock("session", session.id, !session.locked, lockBtn));
-        const archiveBtn = document.createElement("button");
-        archiveBtn.type = "button";
-        archiveBtn.className = "archive";
-        archiveBtn.append(archiveIcon());
-        const canArchive = session.archived || (!session.live && !protectedSession);
-        archiveBtn.disabled = !canArchive;
-        archiveBtn.setAttribute("aria-pressed", session.archived ? "true" : "false");
-        archiveBtn.setAttribute("aria-label", (session.archived ? "Restore " : "Archive ") + session.title);
-        if (session.archived) archiveBtn.title = "Restore";
-        else if (session.live) archiveBtn.title = "Session Active";
-        else if (protectedSession) archiveBtn.title = "Locked";
-        else archiveBtn.title = "Archive";
-        if (canArchive) archiveBtn.addEventListener("click", () => setArchive(session.id, !session.archived, archiveBtn));
-        const del = document.createElement("button");
-        del.type = "button";
-        del.className = "danger";
-        del.textContent = "Delete";
-        del.disabled = !!session.live || protectedSession;
-        if (session.live) del.title = "Session Active";
-        else if (protectedSession) del.title = "Locked";
-        if (!del.disabled) del.addEventListener("click", () => openDialog([session]));
-        li.append(lead, main, when, moveBtn, pinBtn, lockBtn, archiveBtn, del);
+        const acts = document.createElement("span");
+        acts.className = "acts";
+        const pinLabel = session.pinned ? "Unpin" : "Pin";
+        const pinBtn = bareButton("pin", pinLabel, PIN_SVG, { pressed: !!session.pinned });
+        pinBtn.addEventListener("click", () => setPin(session.id, !session.pinned, pinBtn));
+        acts.append(pinBtn);
+        if (!pinnedCopy) {
+          const hard = !!session.live || protectedSession;
+          const why = session.live ? "Session Active" : protectedSession ? "Locked" : "";
+          const canArchive = session.archived || !hard;
+          const archiveLabel = session.archived ? "Restore" : "Archive";
+          const archiveBtn = bareButton("archive", archiveLabel, ARCHIVE_SVG, {
+            pressed: !!session.archived,
+            off: !canArchive,
+            why: why,
+          });
+          if (canArchive) archiveBtn.addEventListener("click", () => setArchive(session.id, !session.archived, archiveBtn));
+          const del = bareButton("trash", "Delete", TRASH_SVG, { danger: true, off: hard, why: why });
+          if (!hard) del.addEventListener("click", () => openDialog([session]));
+          acts.append(archiveBtn, del);
+        }
+        const menuParts = rowMenu(session, protectedSession);
+        acts.append(menuParts.more);
+        tail.append(acts);
+        li.append(lead, main, tail, menuParts.menu);
         return li;
       }
 
@@ -1842,7 +2693,7 @@
           response = await fetch("/api/link-command", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: id, user: sshUser, host: location.hostname, code: linkSettings.code }),
+            body: JSON.stringify({ id: id, user: sshUser, host: location.hostname, code: linkSettings.code, pause: linkSettings.pause }),
           });
         } catch {
           showError("Could not copy the Warp command.");
@@ -1865,7 +2716,7 @@
           response = await fetch(target, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: id, user: sshUser, host: location.hostname, code: linkSettings.code }),
+            body: JSON.stringify({ id: id, user: sshUser, host: location.hostname, code: linkSettings.code, pause: linkSettings.pause }),
           });
         } catch {
           return;
@@ -1877,13 +2728,15 @@
           }
           return;
         }
-        const previous = button.textContent;
-        button.textContent = "Warp";
-        setTimeout(() => { button.textContent = previous; }, 900);
+        const label = buttonLabel(button);
+        const previous = label.textContent;
+        label.textContent = "Warp";
+        setTimeout(() => { label.textContent = previous; }, 900);
       }
 
       async function copyText(text, button) {
-        const previous = button.textContent;
+        const label = buttonLabel(button);
+        const previous = label.textContent;
         try {
           await navigator.clipboard.writeText(text);
         } catch {
@@ -1894,8 +2747,8 @@
           document.execCommand("copy");
           area.remove();
         }
-        button.textContent = "Copied";
-        setTimeout(() => { button.textContent = previous; }, 900);
+        label.textContent = "Copied";
+        setTimeout(() => { label.textContent = previous; }, 900);
       }
 
       function sessionById(id) {
@@ -2336,6 +3189,7 @@
         linkSettings = {
           shiftClick: !data.links || data.links.shiftClick !== false,
           code: data.links && typeof data.links.code === "string" ? data.links.code : "",
+          pause: readPause(data.links && data.links.pause) ?? 0.3,
         };
         discovered = Array.isArray(data.discovered) ? data.discovered : [];
         showUpdate(data.update);
@@ -2352,6 +3206,14 @@
       }
 
       filterEl.addEventListener("input", render);
+      document.addEventListener("click", (event) => {
+        const target = event.target;
+        if (target instanceof Element && target.closest("li.row")) return;
+        closeMenus();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeMenus();
+      });
       clearSelectionBtn.addEventListener("click", () => {
         selected.clear();
         render();
@@ -2493,6 +3355,7 @@
 
       function openSettings() {
         linkCode.value = linkSettings.code;
+        linkPause.value = String(linkSettings.pause);
         showSettingsError("");
         settingsDialog.hidden = false;
         linkCode.focus();
@@ -2501,6 +3364,11 @@
       openSettingsBtn.addEventListener("click", openSettings);
       settingsCancel.addEventListener("click", closeSettings);
       settingsSave.addEventListener("click", async () => {
+        const pause = readPause(linkPause.value);
+        if (pause == null) {
+          showSettingsError("Pause must be from 0 to 10 seconds.");
+          return;
+        }
         settingsSave.disabled = true;
         showSettingsError("");
         let response;
@@ -2508,7 +3376,7 @@
           response = await fetch("/api/links", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ code: linkCode.value }),
+            body: JSON.stringify({ code: linkCode.value, pause: pause }),
           });
         } catch {
           settingsSave.disabled = false;
@@ -2525,6 +3393,7 @@
         linkSettings = {
           shiftClick: body.shiftClick !== false,
           code: typeof body.code === "string" ? body.code : "",
+          pause: readPause(body.pause) ?? pause,
         };
         closeSettings();
         render();

@@ -2,27 +2,35 @@ package app
 
 import (
 	"errors"
+	"math"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 )
 
 var errLinkCode = errors.New("That code is too long.")
+var errWarpPause = errors.New("Pause must be from 0 to 10 seconds.")
 
 const (
-	maxLinkCode  = 8000
-	maxLinkLines = 40
-	maxLinkRunes = 500
+	maxLinkCode      = 8000
+	maxLinkLines     = 40
+	maxLinkRunes     = 500
+	defaultWarpPause = 0.3
+	maxWarpPause     = 10.0
 )
 
 // LinkSettings is the Session Links section. Shift-click starts enabled.
+// Pause is the seconds to wait before Grok asks Warp for the keyboard protocol.
 type LinkSettings struct {
-	ShiftClick bool   `json:"shiftClick"`
-	Code       string `json:"code"`
+	ShiftClick bool    `json:"shiftClick"`
+	Code       string  `json:"code"`
+	Pause      float64 `json:"pause"`
 }
 
 type linkFile struct {
-	ShiftClick *bool  `json:"shiftClick"`
-	Code       string `json:"code"`
+	ShiftClick *bool    `json:"shiftClick"`
+	Code       string   `json:"code"`
+	Pause      *float64 `json:"pause"`
 }
 
 func linksPath() string { return configFile("GROK_LINKS_PATH", "links.json") }
@@ -30,26 +38,49 @@ func linksPath() string { return configFile("GROK_LINKS_PATH", "links.json") }
 func LoadLinks() LinkSettings {
 	var file linkFile
 	if err := readJSON(linksPath(), &file); err != nil {
-		return LinkSettings{ShiftClick: true}
+		return LinkSettings{ShiftClick: true, Pause: defaultWarpPause}
 	}
 	code, err := normalizeLinkCode(file.Code)
 	if err != nil {
 		code = ""
 	}
-	return LinkSettings{ShiftClick: true, Code: code}
+	pause, err := normalizeWarpPause(file.Pause)
+	if err != nil {
+		pause = defaultWarpPause
+	}
+	return LinkSettings{ShiftClick: true, Code: code, Pause: pause}
 }
 
-func SaveLinks(code string) (LinkSettings, error) {
+func SaveLinks(code string, pause *float64) (LinkSettings, error) {
 	normalized, err := normalizeLinkCode(code)
 	if err != nil {
 		return LinkSettings{}, err
 	}
+	seconds, err := normalizeWarpPause(pause)
+	if err != nil {
+		return LinkSettings{}, err
+	}
 	enabled := true
-	file := linkFile{ShiftClick: &enabled, Code: normalized}
+	file := linkFile{ShiftClick: &enabled, Code: normalized, Pause: &seconds}
 	if err := writeFileJSON(linksPath(), file); err != nil {
 		return LinkSettings{}, err
 	}
-	return LinkSettings{ShiftClick: true, Code: normalized}, nil
+	return LinkSettings{ShiftClick: true, Code: normalized, Pause: seconds}, nil
+}
+
+func normalizeWarpPause(value *float64) (float64, error) {
+	if value == nil {
+		return defaultWarpPause, nil
+	}
+	seconds := *value
+	if math.IsNaN(seconds) || math.IsInf(seconds, 0) || seconds < 0 || seconds > maxWarpPause {
+		return 0, errWarpPause
+	}
+	return math.Round(seconds*1000) / 1000, nil
+}
+
+func formatWarpPause(seconds float64) string {
+	return strconv.FormatFloat(seconds, 'f', -1, 64)
 }
 
 func normalizeLinkCode(code string) (string, error) {
@@ -83,7 +114,8 @@ const warpKeyboardSetup = "export TERM_PROGRAM=WarpTerminal COLORTERM=truecolor 
 // warpCommands is the custom code, with grok --resume added last.
 // An ssh line becomes one command ssh -tt invocation. The resume replaces
 // the remote shell, so Warp does not have to type a second line.
-func warpCommands(code, id string) ([]string, error) {
+// pause is seconds to wait on the remote host before Grok starts. Zero skips it.
+func warpCommands(code, id string, pause float64) ([]string, error) {
 	if !idRE.MatchString(id) {
 		return nil, errLinkCode
 	}
@@ -108,7 +140,7 @@ func warpCommands(code, id string) ([]string, error) {
 		}
 		for _, later := range lines[i+1:] {
 			if later == resume {
-				later = "exec " + later
+				later = remoteResume(resume, pause)
 			}
 			parts = append(parts, later)
 		}
@@ -120,6 +152,15 @@ func warpCommands(code, id string) ([]string, error) {
 		return append(out, prefix+" "+singleQuote(script)), nil
 	}
 	return lines, nil
+}
+
+func remoteResume(resume string, pause float64) string {
+	command := "exec " + resume
+	seconds, err := normalizeWarpPause(&pause)
+	if err != nil || seconds <= 0 {
+		return command
+	}
+	return "sleep " + formatWarpPause(seconds) + " && " + command
 }
 
 // splitSSH separates a connection line from a remote command already on it.

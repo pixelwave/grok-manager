@@ -1,0 +1,18 @@
+{
+  "name": "grok-manager",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "lab": "npm run build -w @grok-manager/lab && npm run build -w @grok-manager/web && echo Served by nginx: http://192.168.178.218:3347/",
+    "dev:lab": "npm run dev -w @grok-manager/lab",
+    "dev:web": "npm run dev -w @grok-manager/web",
+    "snapshot": "node scripts/snapshot.mjs",
+    "milestone": "node scripts/milestone.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

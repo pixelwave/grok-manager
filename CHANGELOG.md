@@ -4,6 +4,16 @@ The next release is `YYYY.W.R`. `YYYY` is the ISO week-year and `W` is the ISO w
 
 Releases through 26.11.13 stay as published. Those numbers are the publish day, `YY.MM.DD`. 28 October 2026 is `26.10.28`. Another release that same day is `26.10.28.2`, then `26.10.28.3`. The next day starts again at three numbers, `26.10.29`.
 
+## 2026.52.2 — 25 December 2026
+
+- Settings has a pause before the Warp resume. It starts at 0.3 seconds. Set it from 0 to 10. 0 skips the wait.
+- All sessions is a folder list beside the open project. Favorites stay at the top. A folder with a live session uses the accent color.
+- A session row is one line. The id is a chip. The model sits before the pin. Rename, move, and lock are in the more menu.
+- A live session has no dot. A pink wash runs across the row, stronger at the name, and the id chip is accent.
+- The folder name copies `cd` and the path. The tip shows that command.
+- Archive in the open project is smaller and lighter.
+- Hovering a session covers the row edge to edge, including the lines above and below it.
+
 ## 2026.52.1 — 21 December 2026
 
 - Click a folder name in the pinned section to scroll to that project.

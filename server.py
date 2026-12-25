@@ -75,23 +75,29 @@ def load_links() -> dict:
         with open(links_path(), encoding="utf-8") as handle:
             data = json.load(handle)
     except (OSError, json.JSONDecodeError):
-        return {"shiftClick": True, "code": ""}
+        return {"shiftClick": True, "code": "", "pause": DEFAULT_WARP_PAUSE}
     if not isinstance(data, dict):
-        return {"shiftClick": True, "code": ""}
+        return {"shiftClick": True, "code": "", "pause": DEFAULT_WARP_PAUSE}
     code = normalize_link_code(data.get("code") or "")
     if code is None:
-        return {"shiftClick": True, "code": ""}
-    return {"shiftClick": True, "code": code}
+        return {"shiftClick": True, "code": "", "pause": DEFAULT_WARP_PAUSE}
+    pause = normalize_warp_pause(data.get("pause")) if "pause" in data else DEFAULT_WARP_PAUSE
+    if pause is None:
+        pause = DEFAULT_WARP_PAUSE
+    return {"shiftClick": True, "code": code, "pause": pause}
 
 
-def save_links(code: str) -> tuple[int, dict]:
+def save_links(code: str, pause: object = None) -> tuple[int, dict]:
     normalized = normalize_link_code(code)
     if normalized is None:
         return 400, {"error": "That code is too long."}
+    seconds = DEFAULT_WARP_PAUSE if pause is None else normalize_warp_pause(pause)
+    if seconds is None:
+        return 400, {"error": "Pause must be from 0 to 10 seconds."}
     path = links_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     temporary = path + ".tmp"
-    body = {"shiftClick": True, "code": normalized}
+    body = {"shiftClick": True, "code": normalized, "pause": seconds}
     with open(temporary, "w", encoding="utf-8") as handle:
         json.dump(body, handle, indent=2)
         handle.write("\n")
@@ -179,9 +185,29 @@ def _single_quote(value: str) -> str:
 
 
 WARP_KEYBOARD_SETUP = "export TERM_PROGRAM=WarpTerminal COLORTERM=truecolor GROK_KITTY_KEYBOARD=query"
+DEFAULT_WARP_PAUSE = 0.3
+MAX_WARP_PAUSE = 10.0
 
 
-def warp_commands(code: str, session_id: str) -> list[str] | None:
+def normalize_warp_pause(value: object) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if value < 0 or value > MAX_WARP_PAUSE:
+        return None
+    return round(float(value), 3)
+
+
+def format_warp_pause(seconds: float) -> str:
+    return f"{seconds:.3f}".rstrip("0").rstrip(".") or "0"
+
+
+def posted_pause(payload: dict) -> float | None:
+    if "pause" not in payload or payload.get("pause") is None:
+        return DEFAULT_WARP_PAUSE
+    return normalize_warp_pause(payload.get("pause"))
+
+
+def warp_commands(code: str, session_id: str, pause: float = DEFAULT_WARP_PAUSE) -> list[str] | None:
     if not ID_RE.fullmatch(session_id or ""):
         return None
     normalized = normalize_link_code(code or "")
@@ -197,7 +223,11 @@ def warp_commands(code: str, session_id: str) -> list[str] | None:
         prefix, remote = split
         parts = [remote] if remote else []
         for later in lines[index + 1 :]:
-            parts.append("exec " + later if later == resume else later)
+            if later == resume:
+                later = "exec " + later
+                if pause > 0:
+                    later = f"sleep {format_warp_pause(pause)} && " + later
+            parts.append(later)
         if not parts:
             continue
         script = WARP_KEYBOARD_SETUP + "; " + " && ".join(parts)
@@ -205,17 +235,17 @@ def warp_commands(code: str, session_id: str) -> list[str] | None:
     return lines
 
 
-def link_command(session_id: str, code: str) -> tuple[int, dict]:
-    commands = warp_commands(code, session_id)
+def link_command(session_id: str, code: str, pause: float = DEFAULT_WARP_PAUSE) -> tuple[int, dict]:
+    commands = warp_commands(code, session_id, pause)
     if commands is None:
         return 400, {"error": "Unknown session"}
     return 200, {"command": "\n".join(commands)}
 
 
-def open_warp(session_id: str, code: str) -> tuple[int, dict]:
+def open_warp(session_id: str, code: str, pause: float = DEFAULT_WARP_PAUSE) -> tuple[int, dict]:
     if sys.platform != "darwin":
         return 404, {"error": "Not found"}
-    commands = warp_commands(code, session_id)
+    commands = warp_commands(code, session_id, pause)
     if commands is None:
         return 400, {"error": "Unknown session"}
     directory = os.environ.get("GROK_WARP_DIR") or os.path.expanduser("~/.warp/tab_configs")
@@ -1331,15 +1361,26 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(status, body)
             return
         if path == "/api/warp":
-            status, body = open_warp(payload.get("id") or "", payload.get("code") or "")
+            pause = posted_pause(payload)
+            if pause is None:
+                self._send_json(400, {"error": "Pause must be from 0 to 10 seconds."})
+                return
+            status, body = open_warp(payload.get("id") or "", payload.get("code") or "", pause)
             self._send_json(status, body)
             return
         if path == "/api/link-command":
-            status, body = link_command(payload.get("id") or "", payload.get("code") or "")
+            pause = posted_pause(payload)
+            if pause is None:
+                self._send_json(400, {"error": "Pause must be from 0 to 10 seconds."})
+                return
+            status, body = link_command(payload.get("id") or "", payload.get("code") or "", pause)
             self._send_json(status, body)
             return
         if path == "/api/links":
-            status, body = save_links(payload.get("code") or "")
+            if "pause" in payload:
+                status, body = save_links(payload.get("code") or "", payload.get("pause"))
+            else:
+                status, body = save_links(payload.get("code") or "")
             self._send_json(status, body)
             return
         if path == "/api/skills":

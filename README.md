@@ -25,7 +25,7 @@ A local page for the Grok sessions on one machine, grouped by project folder. Yo
 
 ## Releases
 
-Current version: **2026.52.1**. A release is `YYYY.W.R`: the ISO week-year, the ISO week, and the release inside that week, taken from the publication time in Europe/Berlin. Releases through 26.11.13 keep their `YY.MM.DD` numbers. Notes are in [CHANGELOG.md](CHANGELOG.md).
+Current version: **2026.52.2**. A release is `YYYY.W.R`: the ISO week-year, the ISO week, and the release inside that week, taken from the publication time in Europe/Berlin. Releases through 26.11.13 keep their `YY.MM.DD` numbers. Notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
@@ -85,6 +85,21 @@ Go 1.24 or newer. This builds and restarts the local service. It does not publis
 ## On this machine
 
 Locks, pins, archives, and saved machines stay in the config directory. Do not commit `locks.json`, `pins.json`, `archive.json`, or `machines.json`. Deleting a session removes its directory.
+
+## Lab
+
+Design tries live on the version lab, so they do not need their own port. A prompt that starts with `snapshot` freezes the current app first. The scheme is in `/root/projects/weekly-versioning-rules.md`. A milestone id is `v` plus `YYYY.W`. A snapshot id is `v` plus `YYYY.W.R`. That registry is separate from the GitHub release counter. `npm run lab` does not allocate a version.
+
+- Lab: http://192.168.178.218:3347/
+- Hub: https://grok.local.p-wave.de/ lists Grok Manager on that port. The top-right Open app link opens the live manager on port 18090.
+
+```bash
+npm install
+sudo bash scripts/install-nginx.sh
+npm run lab
+npm run snapshot -- --notes "…"
+npm run milestone -- --name "…"
+```
 
 ## License
 

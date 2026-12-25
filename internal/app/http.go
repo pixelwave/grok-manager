@@ -79,14 +79,15 @@ func (server Server) links(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var payload struct {
-		Code string `json:"code"`
+		Code  string   `json:"code"`
+		Pause *float64 `json:"pause"`
 	}
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384))
 	if err := decoder.Decode(&payload); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Unknown setting"})
 		return
 	}
-	saved, err := SaveLinks(payload.Code)
+	saved, err := SaveLinks(payload.Code, payload.Pause)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
 		return

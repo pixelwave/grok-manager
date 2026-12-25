@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter/wght.css";
+@import "@grok-manager/theme/tokens.css";
+
+.shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem;
+}
+
+.kicker {
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0.4rem 0 0.8rem;
+  font-size: 1.6rem;
+  font-weight: 510;
+  letter-spacing: -0.03em;
+}
+
+p {
+  margin: 0;
+  color: var(--fg-muted);
+  line-height: 1.5;
+}
+
+a {
+  margin-top: 1.25rem;
+  color: var(--fg);
+}

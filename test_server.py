@@ -344,16 +344,16 @@ class ScannerTests(unittest.TestCase):
         remote = lambda script: "'" + server.WARP_KEYBOARD_SETUP + "; " + script + "'"
         self.assertEqual(
             server.warp_commands("ssh root@host.example\n", session_id),
-            ["command ssh -tt root@host.example " + remote("exec " + resume)],
+            ["command ssh -tt root@host.example " + remote("sleep 0.3 && exec " + resume)],
         )
         self.assertEqual(
             server.warp_commands("ssh root@host.example 'cd /work'", session_id),
-            ["command ssh -tt root@host.example " + remote("cd /work && exec " + resume)],
+            ["command ssh -tt root@host.example " + remote("cd /work && sleep 0.3 && exec " + resume)],
         )
-        self.assertEqual(server.warp_commands("", session_id), [resume])
-        status, command = server.link_command(session_id, "ssh root@host.example")
+        self.assertEqual(server.warp_commands("", session_id, 0), [resume])
+        status, command = server.link_command(session_id, "ssh root@host.example", 0.5)
         self.assertEqual(status, 200)
-        self.assertEqual(command["command"], "command ssh -tt root@host.example " + remote("exec " + resume))
+        self.assertEqual(command["command"], "command ssh -tt root@host.example " + remote("sleep 0.5 && exec " + resume))
         self.assertEqual(server.save_links("ssh root@host.example")[1]["shiftClick"], True)
         self.assertIsNone(server.warp_commands("ok", "not-an-id"))
         status, body = server.open_warp(session_id, "ssh root@host.example")

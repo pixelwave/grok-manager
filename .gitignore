@@ -6,3 +6,5 @@ archive.json
 machines.json
 *.tmp
 .DS_Store
+node_modules/
+apps/*/dist/
