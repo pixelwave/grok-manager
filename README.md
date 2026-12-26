@@ -5,7 +5,7 @@ If you find my work useful, please consider supporting:
 
 # Grok Build - Sessions Manager
 
-<img width="2130" height="1560" alt="Group 85" src="https://github.com/user-attachments/assets/eef9f790-950e-4fad-a865-4e034784f44b" />
+<img width="1075" height="1147" alt="Mask group" src="https://github.com/user-attachments/assets/42d212ef-a4c7-415b-b6b0-0dcb8861dd69" />
 
 A local page for the Grok sessions on one machine, grouped by project folder. You can pin, lock, move, and delete them. The page reads `~/.grok/sessions` where it runs. Nothing is uploaded.
 
