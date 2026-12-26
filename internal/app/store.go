@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -20,6 +21,12 @@ var idRE = regexp.MustCompile(`^[0-9a-f-]{36}$`)
 
 const maxBatch = 200
 const maxTitle = 200
+
+// configMu keeps a read-then-write of one config file to a single click.
+// Two browsers can pin or star at the same time. Each click loads the file,
+// changes one entry, and writes it back. Without the lock the second write
+// can drop the first.
+var configMu sync.Mutex
 
 type Session struct {
 	ID        string  `json:"id"`
@@ -306,6 +313,8 @@ func AddMachine(name, url string) (int, map[string]any) {
 	if target == "" {
 		return 400, map[string]any{"error": "Enter a URL that starts with http:// or https://"}
 	}
+	configMu.Lock()
+	defer configMu.Unlock()
 	machines := LoadMachines()
 	for _, item := range machines {
 		if strings.EqualFold(item.Name, cleaned) {
@@ -327,6 +336,8 @@ func RemoveMachine(name string) (int, map[string]any) {
 	if key == "" {
 		return 400, map[string]any{"error": "Unknown machine"}
 	}
+	configMu.Lock()
+	defer configMu.Unlock()
 	machines := LoadMachines()
 	kept := make([]Machine, 0, len(machines))
 	for _, item := range machines {
@@ -612,6 +623,8 @@ func setIndex(database, table, sessionID, cwd string, drop bool) {
 }
 
 func clearSessionLock(sessionID string) {
+	configMu.Lock()
+	defer configMu.Unlock()
 	sessions, folders := loadLocks()
 	if _, ok := sessions[sessionID]; !ok {
 		return
@@ -621,6 +634,8 @@ func clearSessionLock(sessionID string) {
 }
 
 func clearPin(sessionID string) {
+	configMu.Lock()
+	defer configMu.Unlock()
 	pins := LoadPins()
 	kept := make([]string, 0, len(pins))
 	found := false
@@ -665,6 +680,8 @@ func DeleteSession(sessionID string) (int, string) {
 }
 
 func clearArchive(sessionID string) {
+	configMu.Lock()
+	defer configMu.Unlock()
 	archived := loadArchives()
 	if _, ok := archived[sessionID]; !ok {
 		return
@@ -689,6 +706,8 @@ func SetArchive(ident string, archived bool) (int, map[string]any) {
 			return 409, map[string]any{"error": "This session is locked"}
 		}
 	}
+	configMu.Lock()
+	defer configMu.Unlock()
 	current := loadArchives()
 	if archived {
 		current[ident] = struct{}{}
@@ -746,18 +765,12 @@ func SetLock(kind, ident string, locked bool) (int, map[string]any) {
 	if kind != "session" && kind != "folder" {
 		return 400, map[string]any{"error": "Unknown lock"}
 	}
-	sessions, folders := loadLocks()
 	if kind == "session" {
 		if !idRE.MatchString(ident) {
 			return 400, map[string]any{"error": "Invalid session id"}
 		}
 		if locked && findSessionDir(ident) == "" {
 			return 404, map[string]any{"error": "Session not found"}
-		}
-		if locked {
-			sessions[ident] = struct{}{}
-		} else {
-			delete(sessions, ident)
 		}
 	} else {
 		if !absolutePath(ident) {
@@ -767,10 +780,21 @@ func SetLock(kind, ident string, locked bool) (int, map[string]any) {
 			if _, ok := knownCwds()[ident]; !ok {
 				return 404, map[string]any{"error": "Folder not found"}
 			}
-			folders[ident] = struct{}{}
-		} else {
-			delete(folders, ident)
 		}
+	}
+	configMu.Lock()
+	defer configMu.Unlock()
+	sessions, folders := loadLocks()
+	if kind == "session" {
+		if locked {
+			sessions[ident] = struct{}{}
+		} else {
+			delete(sessions, ident)
+		}
+	} else if locked {
+		folders[ident] = struct{}{}
+	} else {
+		delete(folders, ident)
 	}
 	if err := saveLocks(sessions, folders); err != nil {
 		return 500, map[string]any{"error": "Could not update locks."}
@@ -785,6 +809,8 @@ func SetPin(ident string, pinned bool) (int, map[string]any) {
 	if pinned && findSessionDir(ident) == "" {
 		return 404, map[string]any{"error": "Session not found"}
 	}
+	configMu.Lock()
+	defer configMu.Unlock()
 	pins := []string{}
 	for _, item := range LoadPins() {
 		if item != ident {
@@ -814,6 +840,8 @@ func ReorderPins(order []any) (int, map[string]any) {
 		seen[id] = struct{}{}
 		cleaned = append(cleaned, id)
 	}
+	configMu.Lock()
+	defer configMu.Unlock()
 	current := LoadPins()
 	if len(cleaned) != len(current) {
 		return 409, map[string]any{"error": "Pin list changed"}
@@ -829,6 +857,65 @@ func ReorderPins(order []any) (int, map[string]any) {
 	}
 	if err := savePins(cleaned); err != nil {
 		return 500, map[string]any{"error": "Could not update pins."}
+	}
+	return 200, map[string]any{"ok": true}
+}
+
+type favoriteFile struct {
+	Folders []string `json:"folders"`
+}
+
+func LoadFavorites() []string {
+	var file favoriteFile
+	if err := readJSON(favoritesPath(), &file); err != nil {
+		return []string{}
+	}
+	out := []string{}
+	seen := map[string]struct{}{}
+	for _, item := range file.Folders {
+		if !absolutePath(item) {
+			continue
+		}
+		if _, ok := seen[item]; ok {
+			continue
+		}
+		seen[item] = struct{}{}
+		out = append(out, item)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func saveFavorites(folders []string) error {
+	if folders == nil {
+		folders = []string{}
+	}
+	sort.Strings(folders)
+	return writeFileJSON(favoritesPath(), favoriteFile{Folders: folders})
+}
+
+func SetFavorite(cwd string, favorite bool) (int, map[string]any) {
+	if !absolutePath(cwd) {
+		return 400, map[string]any{"error": "Unknown folder"}
+	}
+	if favorite {
+		if _, ok := knownCwds()[cwd]; !ok {
+			return 404, map[string]any{"error": "Folder not found"}
+		}
+	}
+	configMu.Lock()
+	defer configMu.Unlock()
+	next := []string{}
+	for _, item := range LoadFavorites() {
+		if item != cwd {
+			next = append(next, item)
+		}
+	}
+	if favorite {
+		next = append(next, cwd)
+	}
+	if err := saveFavorites(next); err != nil {
+		return 500, map[string]any{"error": "Could not update favorites."}
 	}
 	return 200, map[string]any{"ok": true}
 }

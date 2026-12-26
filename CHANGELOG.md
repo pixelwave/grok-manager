@@ -4,6 +4,12 @@ The next release is `YYYY.W.R`. `YYYY` is the ISO week-year and `W` is the ISO w
 
 Releases through 26.11.13 stay as published. Those numbers are the publish day, `YY.MM.DD`. 28 October 2026 is `26.10.28`. Another release that same day is `26.10.28.2`, then `26.10.28.3`. The next day starts again at three numbers, `26.10.29`.
 
+## 2026.52.3 — 26 December 2026
+
+- A favorite folder is saved with the manager, so every browser on this machine sees the same stars.
+- Pins, locks, archives, favorites, machines, and the Warp pause are written one click at a time, so two browsers cannot drop each other's change.
+- Stars kept in the browser are copied over once.
+
 ## 2026.52.2 — 25 December 2026
 
 - Settings has a pause before the Warp resume. It starts at 0.3 seconds. Set it from 0 to 10. 0 skips the wait.

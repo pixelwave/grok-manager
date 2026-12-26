@@ -18,7 +18,7 @@ func homeDir() string {
 	return ""
 }
 
-// ConfigDir holds locks, pins, machines, and the chosen port.
+// ConfigDir holds locks, pins, favorites, machines, and the chosen port.
 // It is outside the install directory so an update can replace the binary.
 func ConfigDir() string {
 	if runtime.GOOS == "windows" {
@@ -43,9 +43,10 @@ func configFile(env, name string) string {
 	return filepath.Join(ConfigDir(), name)
 }
 
-func locksPath() string   { return configFile("GROK_LOCKS_PATH", "locks.json") }
-func pinsPath() string    { return configFile("GROK_PINS_PATH", "pins.json") }
-func archivePath() string { return configFile("GROK_ARCHIVE_PATH", "archive.json") }
+func locksPath() string     { return configFile("GROK_LOCKS_PATH", "locks.json") }
+func pinsPath() string      { return configFile("GROK_PINS_PATH", "pins.json") }
+func favoritesPath() string { return configFile("GROK_FAVORITES_PATH", "favorites.json") }
+func archivePath() string   { return configFile("GROK_ARCHIVE_PATH", "archive.json") }
 func machinesPath() string {
 	return configFile("GROK_MACHINES_PATH", "machines.json")
 }

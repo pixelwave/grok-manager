@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 locks.json
 pins.json
+favorites.json
 archive.json
 machines.json
 *.tmp

@@ -1,11 +1,16 @@
 package app
 
 import (
+	"bytes"
 	"database/sql"
 	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	_ "modernc.org/sqlite"
@@ -18,6 +23,7 @@ func setup(t *testing.T) {
 	t.Setenv("GROK_ACTIVE_SESSIONS", filepath.Join(dir, "active.json"))
 	t.Setenv("GROK_LOCKS_PATH", filepath.Join(dir, "locks.json"))
 	t.Setenv("GROK_PINS_PATH", filepath.Join(dir, "pins.json"))
+	t.Setenv("GROK_FAVORITES_PATH", filepath.Join(dir, "favorites.json"))
 	t.Setenv("GROK_ARCHIVE_PATH", filepath.Join(dir, "archive.json"))
 	t.Setenv("GROK_MACHINES_PATH", filepath.Join(dir, "machines.json"))
 	t.Setenv("GROK_SETTINGS_PATH", filepath.Join(dir, "settings.json"))
@@ -379,6 +385,94 @@ func TestVersionsAndAssets(t *testing.T) {
 	}
 	if err := SavePort(6969); err != nil || LoadPort() != 6969 {
 		t.Fatal(err)
+	}
+}
+
+func TestFavoritesAndParallelWrites(t *testing.T) {
+	setup(t)
+	const n = 24
+	ids := make([]string, n)
+	folders := make([]string, n)
+	for i := 0; i < n; i++ {
+		ids[i] = fmt.Sprintf("%08x-aaaa-aaaa-aaaa-aaaaaaaaaaaa", i)
+		folders[i] = fmt.Sprintf("/root/projects/fav%d", i)
+		addSession(t, folders[i], ids[i], "Row", "2026-01-01T00:00:00Z")
+	}
+	if status, body := SetFavorite("relative/path", true); status != 400 || body["error"] != "Unknown folder" {
+		t.Fatalf("relative %d %#v", status, body)
+	}
+	if status, body := SetFavorite("/root/projects/missing", true); status != 404 || body["error"] != "Folder not found" {
+		t.Fatalf("missing %d %#v", status, body)
+	}
+	if status, _ := SetFavorite("/root/projects/missing", false); status != 200 || len(LoadFavorites()) != 0 {
+		t.Fatal(status)
+	}
+	var wg sync.WaitGroup
+	for i := 0; i < n; i++ {
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			if status, _ := SetPin(ids[i], true); status != 200 {
+				t.Errorf("pin %d", status)
+			}
+		}()
+		go func() {
+			defer wg.Done()
+			if status, _ := SetFavorite(folders[i], true); status != 200 {
+				t.Errorf("favorite %d", status)
+			}
+		}()
+	}
+	wg.Wait()
+	if len(LoadPins()) != n {
+		t.Fatalf("pins %d", len(LoadPins()))
+	}
+	if got := LoadFavorites(); len(got) != n {
+		t.Fatalf("favorites %d", len(got))
+	}
+	if status, _ := SetFavorite(folders[0], false); status != 200 {
+		t.Fatal(status)
+	}
+	for _, folder := range LoadFavorites() {
+		if folder == folders[0] {
+			t.Fatal("unfavorite kept the folder")
+		}
+	}
+
+	server := httptest.NewServer(Server{Version: "test", Port: 18090}.Handler())
+	defer server.Close()
+	response, err := http.Get(server.URL + "/api/sessions")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var payload map[string]any
+	if err := json.NewDecoder(response.Body).Decode(&payload); err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	listed, ok := payload["favorites"].([]any)
+	if !ok || len(listed) != n-1 {
+		t.Fatalf("%#v", payload["favorites"])
+	}
+	body := bytes.NewReader([]byte(`{"cwd":"` + folders[0] + `","favorite":true}`))
+	saved, err := http.Post(server.URL+"/api/favorites", "application/json", body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved.Body.Close()
+	if saved.StatusCode != 200 {
+		t.Fatal(saved.StatusCode)
+	}
+	if len(LoadFavorites()) != n {
+		t.Fatalf("route %d", len(LoadFavorites()))
+	}
+	empty, err := http.Post(server.URL+"/api/favorites", "application/json", strings.NewReader(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer empty.Body.Close()
+	if empty.StatusCode != 400 {
+		t.Fatal(empty.StatusCode)
 	}
 }
 

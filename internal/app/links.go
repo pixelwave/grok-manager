@@ -62,6 +62,8 @@ func SaveLinks(code string, pause *float64) (LinkSettings, error) {
 	}
 	enabled := true
 	file := linkFile{ShiftClick: &enabled, Code: normalized, Pause: &seconds}
+	configMu.Lock()
+	defer configMu.Unlock()
 	if err := writeFileJSON(linksPath(), file); err != nil {
 		return LinkSettings{}, err
 	}

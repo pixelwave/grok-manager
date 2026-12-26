@@ -25,7 +25,7 @@ A local page for the Grok sessions on one machine, grouped by project folder. Yo
 
 ## Releases
 
-Current version: **2026.52.2**. A release is `YYYY.W.R`: the ISO week-year, the ISO week, and the release inside that week, taken from the publication time in Europe/Berlin. Releases through 26.11.13 keep their `YY.MM.DD` numbers. Notes are in [CHANGELOG.md](CHANGELOG.md).
+Current version: **2026.52.3**. A release is `YYYY.W.R`: the ISO week-year, the ISO week, and the release inside that week, taken from the publication time in Europe/Berlin. Releases through 26.11.13 keep their `YY.MM.DD` numbers. Notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
@@ -84,7 +84,7 @@ Go 1.24 or newer. This builds and restarts the local service. It does not publis
 
 ## On this machine
 
-Locks, pins, archives, and saved machines stay in the config directory. Do not commit `locks.json`, `pins.json`, `archive.json`, or `machines.json`. Deleting a session removes its directory.
+Locks, pins, favorites, archives, and saved machines stay in the config directory. Do not commit `locks.json`, `pins.json`, `favorites.json`, `archive.json`, or `machines.json`. Deleting a session removes its directory.
 
 ## Lab
 

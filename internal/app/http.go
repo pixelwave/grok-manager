@@ -26,6 +26,7 @@ func (server Server) Handler() http.Handler {
 	mux.HandleFunc("/api/sessions/move", server.move)
 	mux.HandleFunc("/api/locks", server.locks)
 	mux.HandleFunc("/api/pins", server.pins)
+	mux.HandleFunc("/api/favorites", server.favorites)
 	mux.HandleFunc("/api/archive", server.archive)
 	mux.HandleFunc("/api/machines", server.machines)
 	mux.HandleFunc("/api/skills", server.skills)
@@ -61,6 +62,7 @@ func (server Server) sessions(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{
 		"groups":     ListGroups(),
 		"pinned":     LoadPins(),
+		"favorites":  LoadFavorites(),
 		"skills":     ListSkills(),
 		"machines":   LoadMachines(),
 		"discovered": BrowsePeers(server.Port),
@@ -230,6 +232,21 @@ func (server Server) pins(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	status, body := SetPin(id, pinned)
+	writeJSON(w, status, body)
+}
+
+func (server Server) favorites(w http.ResponseWriter, r *http.Request) {
+	payload, ok := readPayload(w, r, "Unknown favorite")
+	if !ok {
+		return
+	}
+	cwd, cwdOK := payload["cwd"].(string)
+	favorite, favoriteOK := payload["favorite"].(bool)
+	if !cwdOK || !favoriteOK {
+		writeJSON(w, 400, map[string]any{"error": "Unknown favorite"})
+		return
+	}
+	status, body := SetFavorite(cwd, favorite)
 	writeJSON(w, status, body)
 }
 

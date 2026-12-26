@@ -94,14 +94,15 @@ def save_links(code: str, pause: object = None) -> tuple[int, dict]:
     seconds = DEFAULT_WARP_PAUSE if pause is None else normalize_warp_pause(pause)
     if seconds is None:
         return 400, {"error": "Pause must be from 0 to 10 seconds."}
-    path = links_path()
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    temporary = path + ".tmp"
     body = {"shiftClick": True, "code": normalized, "pause": seconds}
-    with open(temporary, "w", encoding="utf-8") as handle:
-        json.dump(body, handle, indent=2)
-        handle.write("\n")
-    os.replace(temporary, path)
+    with _LOCKS_GUARD:
+        path = links_path()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        temporary = path + ".tmp"
+        with open(temporary, "w", encoding="utf-8") as handle:
+            json.dump(body, handle, indent=2)
+            handle.write("\n")
+        os.replace(temporary, path)
     return 200, body
 
 
@@ -576,6 +577,58 @@ def reorder_pins(order: object) -> tuple[int, dict]:
     return 200, {"ok": True}
 
 
+def favorites_path() -> str:
+    return os.environ.get("GROK_FAVORITES_PATH") or os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "favorites.json"
+    )
+
+
+def load_favorites() -> list[str]:
+    try:
+        with open(favorites_path(), encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, json.JSONDecodeError):
+        data = {}
+    if not isinstance(data, dict):
+        return []
+    items = data.get("folders")
+    if not isinstance(items, list):
+        return []
+    folders: list[str] = []
+    seen: set[str] = set()
+    for item in items:
+        if isinstance(item, str) and item.startswith("/") and len(item) <= 512 and item not in seen:
+            seen.add(item)
+            folders.append(item)
+    folders.sort()
+    return folders
+
+
+def save_favorites(folders: list[str]) -> None:
+    path = favorites_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    temporary = path + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as handle:
+        json.dump({"folders": sorted(folders)}, handle, indent=2)
+        handle.write("\n")
+    os.replace(temporary, path)
+
+
+def set_favorite(cwd: object, favorite: object) -> tuple[int, dict]:
+    if not isinstance(cwd, str) or favorite not in (True, False):
+        return 400, {"error": "Unknown favorite"}
+    if not cwd.startswith("/") or len(cwd) > 512:
+        return 400, {"error": "Unknown folder"}
+    if favorite and cwd not in {group["cwd"] for group in list_groups()}:
+        return 404, {"error": "Folder not found"}
+    with _LOCKS_GUARD:
+        folders = [item for item in load_favorites() if item != cwd]
+        if favorite:
+            folders.append(cwd)
+        save_favorites(folders)
+    return 200, {"ok": True}
+
+
 def set_lock(kind: object, ident: object, locked: object) -> tuple[int, dict]:
     if kind not in ("session", "folder") or not isinstance(ident, str) or locked not in (True, False):
         return 400, {"error": "Unknown lock"}
@@ -893,6 +946,8 @@ def _post_error(path: str) -> str:
         return "Enter a name"
     if path == "/api/pins":
         return "Unknown pin"
+    if path == "/api/favorites":
+        return "Unknown favorite"
     if path == "/api/archive":
         return "Unknown archive"
     if path == "/api/machines":
@@ -1302,7 +1357,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         path = urllib.parse.urlparse(self.path).path
         if path == "/api/sessions":
-            self._send_json(200, {"groups": list_groups(), "pinned": load_pins(), "skills": list_skills(), "machines": load_machines(), "warp": sys.platform == "darwin", "sshUser": ssh_account(), "links": load_links()})
+            self._send_json(200, {"groups": list_groups(), "pinned": load_pins(), "favorites": load_favorites(), "skills": list_skills(), "machines": load_machines(), "warp": sys.platform == "darwin", "sshUser": ssh_account(), "links": load_links()})
             return
         if path in ("/", "/index.html"):
             self._send_file("index.html", "text/html; charset=utf-8")
@@ -1339,6 +1394,10 @@ class Handler(BaseHTTPRequestHandler):
                 status, body = reorder_pins(payload.get("order"))
             else:
                 status, body = set_pin(payload.get("id"), payload.get("pinned"))
+            self._send_json(status, body)
+            return
+        if path == "/api/favorites":
+            status, body = set_favorite(payload.get("cwd"), payload.get("favorite"))
             self._send_json(status, body)
             return
         if path == "/api/archive":

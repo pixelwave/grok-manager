@@ -6,6 +6,7 @@ import os
 import shutil
 import sqlite3
 import tempfile
+import threading
 import unittest
 import urllib.parse
 
@@ -30,6 +31,7 @@ class ScannerTests(unittest.TestCase):
         os.environ["GROK_ACTIVE_SESSIONS"] = self.active
         os.environ["GROK_LOCKS_PATH"] = os.path.join(self.tmp, "locks.json")
         os.environ["GROK_PINS_PATH"] = os.path.join(self.tmp, "pins.json")
+        os.environ["GROK_FAVORITES_PATH"] = os.path.join(self.tmp, "favorites.json")
         os.environ["GROK_ARCHIVE_PATH"] = os.path.join(self.tmp, "archive.json")
         os.environ["GROK_MACHINES_PATH"] = os.path.join(self.tmp, "machines.json")
         os.environ["GROK_SKILLS_DIR"] = os.path.join(self.tmp, "skills")
@@ -45,6 +47,7 @@ class ScannerTests(unittest.TestCase):
         os.environ.pop("GROK_ACTIVE_SESSIONS", None)
         os.environ.pop("GROK_LOCKS_PATH", None)
         os.environ.pop("GROK_PINS_PATH", None)
+        os.environ.pop("GROK_FAVORITES_PATH", None)
         os.environ.pop("GROK_ARCHIVE_PATH", None)
         os.environ.pop("GROK_MACHINES_PATH", None)
         os.environ.pop("GROK_MEMORY_WORKSPACES", None)
@@ -300,6 +303,37 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual(server.load_pins(), [first])
         self.assertEqual(server.set_pin(first, False)[0], 200)
         self.assertEqual(server.load_pins(), [])
+
+    def test_favorites_follow_the_server_and_parallel_writes_keep_each_change(self):
+        folders = []
+        ids = []
+        for index in range(16):
+            folder = f"/root/projects/fav{index}"
+            session_id = f"{index:08x}-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+            self.add_session(folder, session_id, "Row", "2026-01-01T00:00:00Z")
+            folders.append(folder)
+            ids.append(session_id)
+        self.assertEqual(server.set_favorite("relative/path", True)[0], 400)
+        self.assertEqual(server.set_favorite("/root/projects/missing", True)[0], 404)
+        self.assertEqual(server.set_favorite("/root/projects/missing", False)[0], 200)
+        errors = []
+
+        def pin_and_star(index):
+            pin_status, _ = server.set_pin(ids[index], True)
+            star_status, _ = server.set_favorite(folders[index], True)
+            if pin_status != 200 or star_status != 200:
+                errors.append((pin_status, star_status))
+
+        threads = [threading.Thread(target=pin_and_star, args=(index,)) for index in range(len(ids))]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(errors, [])
+        self.assertEqual(sorted(server.load_pins()), sorted(ids))
+        self.assertEqual(server.load_favorites(), sorted(folders))
+        self.assertEqual(server.set_favorite(folders[0], False)[0], 200)
+        self.assertNotIn(folders[0], server.load_favorites())
 
     def test_archive_keeps_the_session_in_place(self):
         first = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"
